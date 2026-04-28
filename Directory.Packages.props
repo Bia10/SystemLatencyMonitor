@@ -25,6 +25,6 @@
   </ItemGroup>
   <ItemGroup Label="Tests">
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
-    <PackageVersion Include="TUnit" Version="1.39.0" />
+    <PackageVersion Include="TUnit" Version="1.40.10" />
   </ItemGroup>
 </Project>
