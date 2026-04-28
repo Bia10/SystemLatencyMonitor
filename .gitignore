@@ -1,0 +1,27 @@
+# Build output
+artifacts/
+publish/
+BenchmarkDotNet.Artifacts/
+bin/
+obj/
+
+# IDE state
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Rider and ReSharper
+_ReSharper*/
+*.DotSettings.user
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local overrides
+Properties/launchSettings.local.json
+tasks/Scaffold_AppSolution_AgentGuide.md
+tasks/todo.md

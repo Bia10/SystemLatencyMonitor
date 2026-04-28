@@ -1,0 +1,435 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SystemLatencyMonitor.UI.ViewModels"
+        x:Class="SystemLatencyMonitor.UI.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="SystemLatencyMonitor"
+        Width="1280"
+        Height="820"
+        MinWidth="1000"
+        MinHeight="720"
+        Background="#0D1117">
+
+    <DockPanel Margin="12">
+        <Border DockPanel.Dock="Top"
+                Padding="16"
+                CornerRadius="10"
+                Background="#16202A">
+            <StackPanel Spacing="8">
+                <TextBlock FontSize="24"
+                           FontWeight="Bold"
+                           Foreground="#E6EDF3"
+                           Text="System Latency Monitor" />
+                <TextBlock Foreground="#9FB0C0"
+                           TextWrapping="Wrap"
+                           Text="{Binding ConclusionText}" />
+            </StackPanel>
+        </Border>
+
+        <TabControl Margin="0,12,0,0"
+                    TabStripPlacement="Left">
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Width="180"
+                                Margin="4,10">
+                        <TextBlock FontWeight="SemiBold" Text="Summary" />
+                        <TextBlock FontSize="11"
+                                   Foreground="#7D91A5"
+                                   Text="Running assessment" />
+                    </StackPanel>
+                </TabItem.Header>
+                <ScrollViewer Margin="0,12,0,0"
+                              VerticalScrollBarVisibility="Auto">
+                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                          RowSpacing="12">
+                        <Border Padding="18"
+                                CornerRadius="10"
+                                Background="#111927">
+                            <Grid>
+                                <StackPanel Spacing="8">
+                                    <TextBlock FontSize="18"
+                                               FontWeight="SemiBold"
+                                               Foreground="#F0F6FC"
+                                               Text="Conclusion" />
+                                    <TextBlock Foreground="#E6EDF3"
+                                               FontWeight="SemiBold"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding ConclusionText}" />
+                                    <TextBlock Foreground="#9FB0C0"
+                                               Text="{Binding MonitoringDurationText}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Row="1"
+                                Padding="18"
+                                CornerRadius="10"
+                                Background="#111927">
+                            <StackPanel Spacing="10">
+                                <TextBlock FontSize="16"
+                                           FontWeight="SemiBold"
+                                           Foreground="#F0F6FC"
+                                           Text="Live interrupt snapshot" />
+                                <Grid ColumnDefinitions="2.6*,Auto,3.2*"
+                                      RowDefinitions="Auto,Auto"
+                                      ColumnSpacing="12"
+                                      RowSpacing="8">
+                                    <TextBlock Foreground="#9FB0C0"
+                                               Text="Latest ISR duration" />
+                                    <TextBlock Grid.Column="1"
+                                               Foreground="#F0F6FC"
+                                               FontWeight="SemiBold"
+                                               Text="{Binding InterruptState.LatestIsrUs, StringFormat='{}{0:N3} us'}" />
+                                    <TextBlock Grid.Column="2"
+                                               Foreground="#7D91A5"
+                                               Text="Most recent ISR routine duration observed." />
+
+                                    <TextBlock Grid.Row="1"
+                                               Foreground="#9FB0C0"
+                                               Text="Latest DPC duration" />
+                                    <TextBlock Grid.Row="1"
+                                               Grid.Column="1"
+                                               Foreground="#F0F6FC"
+                                               FontWeight="SemiBold"
+                                               Text="{Binding InterruptState.LatestDpcUs, StringFormat='{}{0:N3} us'}" />
+                                    <TextBlock Grid.Row="1"
+                                               Grid.Column="2"
+                                               Foreground="#7D91A5"
+                                               Text="Most recent DPC routine duration observed." />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Row="2"
+                                Padding="18"
+                                CornerRadius="10"
+                                Background="#111927">
+                            <StackPanel Spacing="10">
+                                <TextBlock FontSize="16"
+                                           FontWeight="SemiBold"
+                                           Foreground="#F0F6FC"
+                                           Text="Reported ISRs" />
+                                <Grid ColumnDefinitions="2.6*,Auto,3.2*"
+                                      RowDefinitions="Auto,Auto,Auto"
+                                      ColumnSpacing="12"
+                                      RowSpacing="8">
+                                    <TextBlock Foreground="#9FB0C0"
+                                               Text="Highest ISR routine execution time" />
+                                    <TextBlock Grid.Column="1"
+                                               Foreground="#F0F6FC"
+                                               FontWeight="SemiBold"
+                                               Text="{Binding InterruptState.PeakIsrRoutineUs, StringFormat='{}{0:N3} us'}" />
+                                    <TextBlock Grid.Column="2"
+                                               Foreground="#7D91A5"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding InterruptState.HighestIsrRoutineSummary}" />
+
+                                    <TextBlock Grid.Row="1"
+                                               Foreground="#9FB0C0"
+                                               Text="Total ISR time" />
+                                    <TextBlock Grid.Row="1"
+                                               Grid.Column="1"
+                                               Foreground="#F0F6FC"
+                                               FontWeight="SemiBold"
+                                               Text="{Binding InterruptState.SessionIsrMilliseconds, StringFormat='{}{0:N3} ms'}" />
+                                    <TextBlock Grid.Row="1"
+                                               Grid.Column="2"
+                                               Foreground="#7D91A5"
+                                               Text="Accumulated ISR execution time during this run." />
+
+                                    <TextBlock Grid.Row="2"
+                                               Foreground="#9FB0C0"
+                                               Text="ISR count" />
+                                    <TextBlock Grid.Row="2"
+                                               Grid.Column="1"
+                                               Foreground="#F0F6FC"
+                                               FontWeight="SemiBold"
+                                               Text="{Binding InterruptState.SessionIsrCount, StringFormat='{}{0:N0}'}" />
+                                    <TextBlock Grid.Row="2"
+                                               Grid.Column="2"
+                                               Foreground="#7D91A5"
+                                               Text="Total ISR routines observed so far." />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Row="3"
+                                Padding="18"
+                                CornerRadius="10"
+                                Background="#111927">
+                            <StackPanel Spacing="10">
+                                <TextBlock FontSize="16"
+                                           FontWeight="SemiBold"
+                                           Foreground="#F0F6FC"
+                                           Text="Reported DPCs" />
+                                <Grid ColumnDefinitions="2.6*,Auto,3.2*"
+                                      RowDefinitions="Auto,Auto,Auto"
+                                      ColumnSpacing="12"
+                                      RowSpacing="8">
+                                    <TextBlock Foreground="#9FB0C0"
+                                               Text="Highest DPC routine execution time" />
+                                    <TextBlock Grid.Column="1"
+                                               Foreground="#F0F6FC"
+                                               FontWeight="SemiBold"
+                                               Text="{Binding InterruptState.PeakDpcRoutineUs, StringFormat='{}{0:N3} us'}" />
+                                    <TextBlock Grid.Column="2"
+                                               Foreground="#7D91A5"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding InterruptState.HighestDpcRoutineSummary}" />
+
+                                    <TextBlock Grid.Row="1"
+                                               Foreground="#9FB0C0"
+                                               Text="Total DPC time" />
+                                    <TextBlock Grid.Row="1"
+                                               Grid.Column="1"
+                                               Foreground="#F0F6FC"
+                                               FontWeight="SemiBold"
+                                               Text="{Binding InterruptState.SessionDpcMilliseconds, StringFormat='{}{0:N3} ms'}" />
+                                    <TextBlock Grid.Row="1"
+                                               Grid.Column="2"
+                                               Foreground="#7D91A5"
+                                               Text="Accumulated DPC execution time during this run." />
+
+                                    <TextBlock Grid.Row="2"
+                                               Foreground="#9FB0C0"
+                                               Text="DPC count" />
+                                    <TextBlock Grid.Row="2"
+                                               Grid.Column="1"
+                                               Foreground="#F0F6FC"
+                                               FontWeight="SemiBold"
+                                               Text="{Binding InterruptState.SessionDpcCount, StringFormat='{}{0:N0}'}" />
+                                    <TextBlock Grid.Row="2"
+                                               Grid.Column="2"
+                                               Foreground="#7D91A5"
+                                               Text="Total DPC routines observed so far." />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Row="4"
+                                Padding="18"
+                                CornerRadius="10"
+                                Background="#111927">
+                            <StackPanel Spacing="10">
+                                <TextBlock FontSize="16"
+                                           FontWeight="SemiBold"
+                                           Foreground="#F0F6FC"
+                                           Text="Reported hard faults" />
+                                <Grid ColumnDefinitions="2.6*,Auto,3.2*"
+                                      RowDefinitions="Auto,Auto,Auto,Auto"
+                                      ColumnSpacing="12"
+                                      RowSpacing="8">
+                                    <TextBlock Foreground="#9FB0C0"
+                                               Text="Current hard-fault stall window" />
+                                    <TextBlock Grid.Column="1"
+                                               Foreground="#F0F6FC"
+                                               FontWeight="SemiBold"
+                                               Text="{Binding HardFaultState.CurrentHardFaultStallMs, StringFormat='{}{0:N3} ms'}" />
+                                    <TextBlock Grid.Column="2"
+                                               Foreground="#7D91A5"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding HardFaultState.HardFaultWindowText}" />
+
+                                    <TextBlock Grid.Row="1"
+                                               Foreground="#9FB0C0"
+                                               Text="Reported total hard-fault count" />
+                                    <TextBlock Grid.Row="1"
+                                               Grid.Column="1"
+                                               Foreground="#F0F6FC"
+                                               FontWeight="SemiBold"
+                                               Text="{Binding HardFaultState.SessionHardFaultCount, StringFormat='{}{0:N0}'}" />
+                                    <TextBlock Grid.Row="1"
+                                               Grid.Column="2"
+                                               Foreground="#7D91A5"
+                                               Text="{Binding HardFaultState.SessionHardFaultStallMs, StringFormat='Session stall {0:N3} ms'}" />
+
+                                    <TextBlock Grid.Row="2"
+                                               Foreground="#9FB0C0"
+                                               Text="Peak hard-fault stall window" />
+                                    <TextBlock Grid.Row="2"
+                                               Grid.Column="1"
+                                               Foreground="#F0F6FC"
+                                               FontWeight="SemiBold"
+                                               Text="{Binding HardFaultState.PeakHardFaultStallMs, StringFormat='{}{0:N3} ms'}" />
+                                    <TextBlock Grid.Row="2"
+                                               Grid.Column="2"
+                                               Foreground="#7D91A5"
+                                               Text="Peak stall observed in a single hard-fault aggregation window." />
+
+                                    <TextBlock Grid.Row="3"
+                                               Foreground="#9FB0C0"
+                                               Text="Most stalling process/program" />
+                                    <TextBlock Grid.Row="3"
+                                               Grid.Column="1"
+                                               Foreground="#F0F6FC"
+                                               FontWeight="SemiBold"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding HardFaultState.MostStallingProcessName}" />
+                                    <TextBlock Grid.Row="3"
+                                               Grid.Column="2"
+                                               Foreground="#7D91A5"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding HardFaultState.MostStallingProcessDetails}" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Width="180"
+                                Margin="4,10">
+                        <TextBlock FontWeight="SemiBold" Text="Home" />
+                        <TextBlock FontSize="11"
+                                   Foreground="#7D91A5"
+                                   Text="Live dashboard and trends" />
+                    </StackPanel>
+                </TabItem.Header>
+                <Grid Margin="0,12,0,0"
+                      RowDefinitions="Auto,Auto,*"
+                      RowSpacing="12">
+                    <Grid ColumnDefinitions="*,*,*"
+                          RowDefinitions="Auto,Auto"
+                          ColumnSpacing="12"
+                          RowSpacing="12">
+                        <Border Grid.Row="0" Grid.Column="0" Padding="12" CornerRadius="8" Background="#111927">
+                            <StackPanel Spacing="4">
+                                <TextBlock Foreground="#7D91A5" Text="Peak ISR" />
+                                <TextBlock FontSize="26" FontWeight="SemiBold" Foreground="#F0F6FC"
+                                           Text="{Binding InterruptState.PeakIsrRoutineUs, StringFormat='{}{0:N3} us'}" />
+                                <TextBlock Foreground="#7D91A5" Text="Highest ISR duration observed in this session" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Row="0" Grid.Column="1" Padding="12" CornerRadius="8" Background="#111927">
+                            <StackPanel Spacing="4">
+                                <TextBlock Foreground="#7D91A5" Text="Peak DPC" />
+                                <TextBlock FontSize="26" FontWeight="SemiBold" Foreground="#F0F6FC"
+                                           Text="{Binding InterruptState.PeakDpcRoutineUs, StringFormat='{}{0:N3} us'}" />
+                                <TextBlock Foreground="#7D91A5" Text="Highest DPC duration observed in this session" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Row="0" Grid.Column="2" Padding="12" CornerRadius="8" Background="#111927">
+                            <StackPanel Spacing="4">
+                                <TextBlock Foreground="#7D91A5" Text="Hard-fault stall session" />
+                                <TextBlock FontSize="26" FontWeight="SemiBold" Foreground="#F0F6FC"
+                                           Text="{Binding HardFaultState.SessionHardFaultStallMs, StringFormat='{}{0:N3} ms'}" />
+                                <TextBlock Foreground="#7D91A5"
+                                           TextWrapping="Wrap"
+                                           Text="{Binding HardFaultState.HardFaultWindowText}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Row="1" Grid.Column="0" Padding="12" CornerRadius="8" Background="#111927">
+                            <StackPanel Spacing="4">
+                                <TextBlock Foreground="#7D91A5" Text="Total ISR time" />
+                                <TextBlock FontSize="26" FontWeight="SemiBold" Foreground="#F0F6FC"
+                                           Text="{Binding InterruptState.SessionIsrMilliseconds, StringFormat='{}{0:N3} ms'}" />
+                                <TextBlock Foreground="#7D91A5" Text="Accumulated ISR execution time during this run" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Row="1" Grid.Column="1" Padding="12" CornerRadius="8" Background="#111927">
+                            <StackPanel Spacing="4">
+                                <TextBlock Foreground="#7D91A5" Text="Total DPC time" />
+                                <TextBlock FontSize="26" FontWeight="SemiBold" Foreground="#F0F6FC"
+                                           Text="{Binding InterruptState.SessionDpcMilliseconds, StringFormat='{}{0:N3} ms'}" />
+                                <TextBlock Foreground="#7D91A5" Text="Accumulated DPC execution time during this run" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Row="1" Grid.Column="2" Padding="12" CornerRadius="8" Background="#111927">
+                            <StackPanel Spacing="4">
+                                <TextBlock Foreground="#7D91A5" Text="Diagnosis" />
+                                <TextBlock Foreground="#F0F6FC"
+                                           FontWeight="SemiBold"
+                                           Text="Live assessment" />
+                                <TextBlock Foreground="#9FB0C0"
+                                           TextWrapping="Wrap"
+                                           Text="{Binding ConclusionText}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <Grid Grid.Row="1"
+                          ColumnDefinitions="*,Auto">
+                        <TextBlock FontSize="18"
+                                   FontWeight="SemiBold"
+                                   Foreground="#E6EDF3"
+                                   Text="Live telemetry" />
+                        <Border Grid.Column="1"
+                                Padding="10,6"
+                                CornerRadius="999"
+                                Background="#16202A"
+                                Cursor="Hand"
+                                ToolTip.Tip="Click to cycle the UI refresh-rate target between supported monitor presets from 30 Hz to 240 Hz."
+                                PointerPressed="OnUiRefreshRatePressed">
+                            <TextBlock Foreground="#9FB0C0"
+                                       Text="{Binding UiRefreshRateText}" />
+                        </Border>
+                    </Grid>
+
+                    <Grid Grid.Row="2"
+                          RowDefinitions="*,*"
+                          ColumnDefinitions="*,*"
+                          RowSpacing="12"
+                          ColumnSpacing="12">
+                        <ContentControl Grid.Row="0"
+                                        Grid.Column="0"
+                                        Content="{Binding LatencyState.LatencyTrend}" />
+                        <ContentControl Grid.Row="0"
+                                        Grid.Column="1"
+                                        Content="{Binding InterruptState.DpcTrend}" />
+                        <ContentControl Grid.Row="1"
+                                        Grid.Column="0"
+                                        Content="{Binding InterruptState.IsrTrend}" />
+                        <ContentControl Grid.Row="1"
+                                        Grid.Column="1"
+                                        Content="{Binding HardFaultState.HardFaultTrend}" />
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Width="180"
+                                Margin="4,10">
+                        <TextBlock FontWeight="SemiBold" Text="Drivers" />
+                        <TextBlock FontSize="11"
+                                   Foreground="#7D91A5"
+                                   Text="DPC and ISR offenders" />
+                    </StackPanel>
+                </TabItem.Header>
+                <ContentControl Content="{Binding DriverTable}"
+                                HorizontalContentAlignment="Stretch"
+                                VerticalContentAlignment="Stretch" />
+            </TabItem>
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Width="180"
+                                Margin="4,10">
+                        <TextBlock FontWeight="SemiBold" Text="Processes" />
+                        <TextBlock FontSize="11"
+                                   Foreground="#7D91A5"
+                                   Text="Persistent hard-fault history" />
+                    </StackPanel>
+                </TabItem.Header>
+                <ContentControl Content="{Binding Process}"
+                                HorizontalContentAlignment="Stretch"
+                                VerticalContentAlignment="Stretch" />
+            </TabItem>
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Width="180"
+                                Margin="4,10">
+                        <TextBlock FontWeight="SemiBold" Text="CPUs" />
+                        <TextBlock FontSize="11"
+                                   Foreground="#7D91A5"
+                                   Text="Per-core interrupt load" />
+                    </StackPanel>
+                </TabItem.Header>
+                <ContentControl Content="{Binding CpuPanel}"
+                                HorizontalContentAlignment="Stretch"
+                                VerticalContentAlignment="Stretch" />
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

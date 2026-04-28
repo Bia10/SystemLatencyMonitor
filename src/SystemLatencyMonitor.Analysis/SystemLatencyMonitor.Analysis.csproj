@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>SystemLatencyMonitor.Analysis</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SystemLatencyMonitor.Contracts\SystemLatencyMonitor.Contracts.csproj" />
+    <ProjectReference Include="..\SystemLatencyMonitor.Domain\SystemLatencyMonitor.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Bia.ValueBuffers" />
+    <PackageReference Include="R3" />
+  </ItemGroup>
+</Project>

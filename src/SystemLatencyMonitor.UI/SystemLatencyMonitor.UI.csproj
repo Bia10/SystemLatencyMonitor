@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>SystemLatencyMonitor.UI</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SystemLatencyMonitor.Contracts\SystemLatencyMonitor.Contracts.csproj" />
+    <ProjectReference Include="..\SystemLatencyMonitor.Domain\SystemLatencyMonitor.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" />
+    <PackageReference Include="Bia.ValueBuffers" />
+    <PackageReference Include="R3" />
+    <PackageReference Include="ObservableCollections" />
+    <PackageReference Include="ObservableCollections.R3" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+</Project>

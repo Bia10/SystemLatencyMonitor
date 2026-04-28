@@ -1,0 +1,158 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SystemLatencyMonitor.UI.ViewModels"
+             xmlns:views="using:SystemLatencyMonitor.UI.Views"
+             x:Class="SystemLatencyMonitor.UI.Views.CpuPanelView"
+             x:DataType="vm:CpuPanelViewModel">
+
+    <Grid RowDefinitions="Auto,1.1*,1.5*,Auto,Auto,1.1*" RowSpacing="8">
+        <TextBlock Grid.Row="0"
+                   Margin="0,8,0,0"
+                   FontSize="16"
+                   FontWeight="SemiBold"
+                   Foreground="#E6EDF3"
+                   Text="Per-core live graphs" />
+
+        <Grid Grid.Row="1">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding CoreCharts}"
+                              IsVisible="{Binding HasCoreCharts}"
+                              HorizontalAlignment="Stretch">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal"
+                                       HorizontalAlignment="Stretch" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CpuCoreChartViewModel">
+                            <Border Width="220"
+                                    Height="138"
+                                    Margin="0,0,8,8"
+                                    Padding="10"
+                                    CornerRadius="8"
+                                    Background="#111927"
+                                    BorderBrush="#243040"
+                                    BorderThickness="1">
+                                <Grid RowDefinitions="Auto,Auto,*"
+                                      RowSpacing="8">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock FontWeight="SemiBold"
+                                                   Foreground="#E6EDF3"
+                                                   Text="{Binding Index, StringFormat='CPU {0}'}" />
+                                        <TextBlock Grid.Column="1"
+                                                   Foreground="#7D91A5"
+                                                                                                     Text="{Binding CurrentWindowText}" />
+                                    </Grid>
+                                    <Grid Grid.Row="1"
+                                          ColumnDefinitions="*,*"
+                                          ColumnSpacing="8">
+                                        <TextBlock Foreground="#7D91A5"
+                                                                                                     Text="{Binding PeakWindowText}" />
+                                        <TextBlock Grid.Column="1"
+                                                   Foreground="#7D91A5"
+                                                                                                     Text="{Binding SessionTotalText}" />
+                                    </Grid>
+                                    <Border Grid.Row="2"
+                                            MinHeight="70"
+                                            Padding="6"
+                                            CornerRadius="6"
+                                            Background="#0D1520"
+                                            BorderBrush="#243040"
+                                            BorderThickness="1">
+                                        <views:TrendSparklineControl Bars="{Binding Bars}"
+                                                                     HorizontalAlignment="Stretch"
+                                                                     VerticalAlignment="Stretch"
+                                                                     ToolTip.Tip="{Binding SparklineToolTip}" />
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <Border Background="#0D1520"
+                    BorderBrush="#243040"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="16"
+                    IsVisible="{Binding !HasCoreCharts}">
+                <TextBlock Foreground="#9FB0C0"
+                           TextWrapping="Wrap"
+                           Text="Waiting for per-core interrupt samples." />
+            </Border>
+        </Grid>
+
+        <DataGrid Grid.Row="2"
+                  ItemsSource="{Binding CpuRows}"
+                  SelectedItem="{Binding SelectedCpu, Mode=TwoWay}"
+                  SelectionMode="Single"
+                  IsReadOnly="True"
+                  AutoGenerateColumns="False"
+                  BorderBrush="#243040"
+                  BorderThickness="1"
+                  CanUserReorderColumns="True"
+                  CanUserResizeColumns="True"
+                  GridLinesVisibility="Horizontal">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="CPU" Binding="{Binding Index}" Width="*" />
+                <DataGridTextColumn Header="Interrupt time session (ms)" Binding="{Binding TotalInterruptMs}" Width="*" />
+                <DataGridTextColumn Header="ISR count session" Binding="{Binding IsrCount}" Width="*" />
+                <DataGridTextColumn Header="Highest ISR session (ms)" Binding="{Binding HighestIsrMs}" Width="*" />
+                <DataGridTextColumn Header="DPC count session" Binding="{Binding DpcCount}" Width="*" />
+                <DataGridTextColumn Header="Highest DPC session (ms)" Binding="{Binding HighestDpcMs}" Width="*" />
+                <DataGridTextColumn Header="Top driver" Binding="{Binding TopDriver}" Width="2*" />
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <Border Grid.Row="2"
+                Background="#0D1520"
+                BorderBrush="#243040"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="16"
+                IsVisible="{Binding ShowEmptyState}">
+            <TextBlock Foreground="#9FB0C0"
+                       TextWrapping="Wrap"
+                       Text="{Binding EmptyStateText}" />
+        </Border>
+
+        <TextBlock Grid.Row="3"
+                   Margin="0,12,0,0"
+                   FontSize="14"
+                   FontWeight="SemiBold"
+                   Foreground="#E6EDF3"
+                   Text="Selected CPU breakdown" />
+
+        <TextBlock Grid.Row="4"
+                   Foreground="#7D91A5"
+                   TextWrapping="Wrap"
+                   Text="{Binding SelectedCpuHeadline}" />
+
+        <DataGrid Grid.Row="5"
+                  Margin="0,4,0,0"
+                  ItemsSource="{Binding SelectedCpu.DriverContributions}"
+                  IsVisible="{Binding HasSelection}"
+                  IsReadOnly="True"
+                  AutoGenerateColumns="False"
+                  BorderBrush="#243040"
+                  BorderThickness="1"
+                  CanUserReorderColumns="True"
+                  CanUserResizeColumns="True"
+                  GridLinesVisibility="Horizontal">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Driver" Binding="{Binding Driver}" Width="2*" />
+                <DataGridTextColumn Header="ISR count" Binding="{Binding IsrCount}" Width="*" />
+                <DataGridTextColumn Header="DPC count" Binding="{Binding DpcCount}" Width="*" />
+                <DataGridTextColumn Header="ISR time (ms)" Binding="{Binding IsrMs}" Width="*" />
+                <DataGridTextColumn Header="DPC time (ms)" Binding="{Binding DpcMs}" Width="*" />
+                <DataGridTextColumn Header="Total time (ms)" Binding="{Binding TotalMs}" Width="*" />
+                <DataGridTextColumn Header="Peak event (us)" Binding="{Binding PeakUs}" Width="*" />
+                <DataGridTextColumn Header="Share of CPU %" Binding="{Binding SharePercent}" Width="*" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,15 @@
+<linker>
+  <assembly fullname="Avalonia">
+    <type fullname="Avalonia.*" preserve="all" />
+  </assembly>
+  <assembly fullname="Avalonia.Desktop">
+    <type fullname="Avalonia.*" preserve="all" />
+  </assembly>
+  <assembly fullname="SystemLatencyMonitor.UI">
+    <type fullname="SystemLatencyMonitor.UI.Views.*" preserve="all" />
+    <type fullname="SystemLatencyMonitor.UI.ViewModels.*" preserve="all" />
+  </assembly>
+  <assembly fullname="SystemLatencyMonitor.App">
+    <type fullname="SystemLatencyMonitor.App.App" preserve="all" />
+  </assembly>
+</linker>

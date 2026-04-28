@@ -1,0 +1,147 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+
+name: dotnet
+
+permissions: read-all
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version tag to create (for example 1.2.3)"
+        required: false
+
+env:
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
+  DOTNET_NOLOGO: true
+
+jobs:
+  build-and-test:
+    strategy:
+      matrix:
+        configuration: [Debug, Release]
+
+    runs-on: windows-latest
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@6c3c2f2c1c457b00c10c4848d6f5491db3b629df
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7
+        with:
+          global-json-file: global.json
+
+      - name: Restore dependencies
+        run: dotnet restore SystemLatencyMonitor.slnx
+
+      - name: Build
+        run: dotnet build SystemLatencyMonitor.slnx -c ${{ matrix.configuration }} --no-restore
+
+      - name: Test
+        run: dotnet run --file test.cs -- -c ${{ matrix.configuration }} --no-build
+
+  format:
+    runs-on: windows-latest
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@6c3c2f2c1c457b00c10c4848d6f5491db3b629df
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7
+        with:
+          global-json-file: global.json
+
+      - name: Format check
+        run: dotnet run --file Build.cs -- format check
+
+  publish:
+    needs: [build-and-test, format]
+    if: github.ref == 'refs/heads/main' || github.event.inputs.version != ''
+    runs-on: windows-latest
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@6c3c2f2c1c457b00c10c4848d6f5491db3b629df
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7
+        with:
+          global-json-file: global.json
+
+      - name: Set version
+        id: version
+        shell: pwsh
+        run: |
+          if ("${{ github.event.inputs.version }}") {
+            "version=${{ github.event.inputs.version }}" >> $env:GITHUB_OUTPUT
+          }
+          else {
+            "version=0.0.0-ci.${{ github.run_number }}" >> $env:GITHUB_OUTPUT
+          }
+
+      - name: Publish
+        run: >
+          dotnet publish src/SystemLatencyMonitor.App/SystemLatencyMonitor.App.csproj
+          -c Release
+          -r win-x64
+          -p:Version=${{ steps.version.outputs.version }}
+          -o publish/win-x64
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: SystemLatencyMonitor-win-x64
+          if-no-files-found: error
+          retention-days: 30
+          path: publish/win-x64/
+
+  create-release:
+    needs: [publish]
+    if: github.event.inputs.version != ''
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@6c3c2f2c1c457b00c10c4848d6f5491db3b629df
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+
+      - name: Download published artifact
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          path: release-artifacts/
+
+      - name: Create archive
+        shell: pwsh
+        run: Compress-Archive -Path release-artifacts/SystemLatencyMonitor-win-x64/* -DestinationPath release-artifacts/SystemLatencyMonitor-win-x64.zip -Force
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create v${{ github.event.inputs.version }}
+          release-artifacts/SystemLatencyMonitor-win-x64.zip
+          --title v${{ github.event.inputs.version }}
+          --generate-notes

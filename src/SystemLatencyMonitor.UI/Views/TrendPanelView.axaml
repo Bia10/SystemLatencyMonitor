@@ -1,0 +1,131 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SystemLatencyMonitor.UI.ViewModels"
+             xmlns:views="using:SystemLatencyMonitor.UI.Views"
+             x:Class="SystemLatencyMonitor.UI.Views.TrendPanelView"
+             x:DataType="vm:MetricTrendViewModel">
+
+    <Border Padding="14"
+            CornerRadius="10"
+            Background="#111927">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto"
+              RowSpacing="10">
+            <Grid ColumnDefinitions="*,Auto"
+                  ColumnSpacing="12">
+                <StackPanel Spacing="2">
+                    <TextBlock FontSize="16"
+                               FontWeight="SemiBold"
+                               Foreground="#E6EDF3"
+                               Text="{Binding Title}" />
+                    <TextBlock Foreground="#7D91A5"
+                               Text="{Binding Caption}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="8">
+                    <Border Padding="10,6"
+                            CornerRadius="999"
+                            Background="#16202A">
+                        <TextBlock Foreground="#9FB0C0"
+                                   Text="{Binding SampleCountText}" />
+                    </Border>
+                    <Border Padding="10,6"
+                            CornerRadius="999"
+                            Background="#16202A"
+                            Cursor="Hand"
+                            ToolTip.Tip="Click to cycle the visible history budget."
+                            PointerPressed="OnWindowBudgetPressed">
+                        <TextBlock Foreground="#9FB0C0"
+                                   Text="{Binding WindowBudgetText}" />
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+            <TextBlock Grid.Row="1"
+                       Foreground="#9FB0C0"
+                       IsVisible="{Binding ShowDetailText}"
+                       TextWrapping="Wrap"
+                       Text="{Binding DetailText}" />
+
+            <Grid Grid.Row="2"
+                  ColumnDefinitions="*,*,*,*"
+                  ColumnSpacing="10">
+                <StackPanel Spacing="2">
+                    <TextBlock Foreground="#5F7288" Text="Current" />
+                    <TextBlock Foreground="#F0F6FC"
+                               FontWeight="SemiBold"
+                               Text="{Binding CurrentValueText}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Foreground="#5F7288" Text="Min" />
+                    <TextBlock Foreground="#F0F6FC"
+                               FontWeight="SemiBold"
+                               Text="{Binding MinimumValueText}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="2">
+                    <TextBlock Foreground="#5F7288" Text="Mean" />
+                    <TextBlock Foreground="#F0F6FC"
+                               FontWeight="SemiBold"
+                               Text="{Binding MeanValueText}" />
+                </StackPanel>
+                <StackPanel Grid.Column="3" Spacing="2">
+                    <TextBlock Foreground="#5F7288" Text="Median" />
+                    <TextBlock Foreground="#F0F6FC"
+                               FontWeight="SemiBold"
+                               Text="{Binding MedianValueText}" />
+                </StackPanel>
+            </Grid>
+
+            <Grid Grid.Row="3"
+                  ColumnDefinitions="*,*,*,*"
+                  ColumnSpacing="10">
+                <StackPanel Spacing="2">
+                    <TextBlock Foreground="#5F7288" Text="Sigma" />
+                    <TextBlock Foreground="#F0F6FC"
+                               FontWeight="SemiBold"
+                               Text="{Binding StandardDeviationValueText}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Foreground="#5F7288" Text="P95" />
+                    <TextBlock Foreground="#F0F6FC"
+                               FontWeight="SemiBold"
+                               Text="{Binding Percentile95ValueText}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="2">
+                    <TextBlock Foreground="#5F7288" Text="P99" />
+                    <TextBlock Foreground="#F0F6FC"
+                               FontWeight="SemiBold"
+                               Text="{Binding Percentile99ValueText}" />
+                </StackPanel>
+                <StackPanel Grid.Column="3" Spacing="2">
+                    <TextBlock Foreground="#5F7288" Text="Max" />
+                    <TextBlock Foreground="#F0F6FC"
+                               FontWeight="SemiBold"
+                               Text="{Binding PeakValueText}" />
+                </StackPanel>
+            </Grid>
+
+            <Border Grid.Row="4"
+                    MinHeight="110"
+                    Padding="10,8"
+                    CornerRadius="8"
+                    Background="#0D1520"
+                    BorderBrush="#243040"
+                    BorderThickness="1">
+                <views:TrendSparklineControl Bars="{Binding Bars}"
+                                             HorizontalAlignment="Stretch"
+                                             VerticalAlignment="Stretch"
+                                             ToolTip.Tip="{Binding DetailText}" />
+            </Border>
+
+            <Grid Grid.Row="5"
+                  ColumnDefinitions="Auto,*,Auto">
+                <TextBlock Foreground="#5F7288" Text="Oldest" />
+                <TextBlock Grid.Column="2"
+                           Foreground="#5F7288"
+                           Text="Latest" />
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

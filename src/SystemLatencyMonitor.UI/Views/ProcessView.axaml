@@ -1,0 +1,153 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SystemLatencyMonitor.UI.ViewModels"
+             x:Class="SystemLatencyMonitor.UI.Views.ProcessView"
+             x:DataType="vm:ProcessViewModel">
+
+    <TabControl Margin="0,8,0,0"
+                SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
+        <TabItem Header="Hard faults">
+            <Grid Margin="0,12,0,0"
+                  RowDefinitions="Auto,*,Auto"
+                  RowSpacing="8">
+                <TextBlock Foreground="#7D91A5"
+                           TextWrapping="Wrap"
+                           Text="Per-process hard-fault attribution. Session stall is cumulative hard-fault wait time for the row; recent faults/s rolls across the latest few aggregation windows while latest active-window overhead stays pinned until newer hard-fault activity arrives. Resolver misses fall back to System instead of a processless bucket." />
+
+                <Grid Grid.Row="1">
+                    <DataGrid ItemsSource="{Binding HardFaults.ProcessRows}"
+                              SelectedItem="{Binding HardFaults.SelectedProcess, Mode=TwoWay}"
+                              SelectionMode="Single"
+                              IsReadOnly="True"
+                              AutoGenerateColumns="False"
+                              BorderBrush="#243040"
+                              BorderThickness="1"
+                              CanUserReorderColumns="True"
+                              CanUserResizeColumns="True"
+                              GridLinesVisibility="Horizontal"
+                              MinHeight="180">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Process" Binding="{Binding FileName}" Width="2*" />
+                            <DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="*" />
+                            <DataGridTextColumn Header="Faults" Binding="{Binding SessionHardFaultCountText}" Width="0.8*" />
+                            <DataGridTextColumn Header="Recent/s" Binding="{Binding RecentFaultsPerSecondText}" Width="0.9*" />
+                            <DataGridTextColumn Header="Session stall ms" Binding="{Binding SessionTotalStallMsText}" Width="1.2*" />
+                            <DataGridTextColumn Header="Avg ms" Binding="{Binding AverageStallMsText}" Width="0.9*" />
+                            <DataGridTextColumn Header="Peak ms" Binding="{Binding PeakStallMsText}" Width="0.9*" />
+                            <DataGridTextColumn Header="Read total (MB)" Binding="{Binding SessionReadMbText}" Width="*" />
+                            <DataGridTextColumn Header="Latest share %" Binding="{Binding CurrentStallSharePercentText}" Width="*" />
+                            <DataGridTextColumn Header="Latest overhead %" Binding="{Binding CurrentOverheadPercentText}" Width="*" />
+                            <DataGridTextColumn Header="Session overhead %" Binding="{Binding SessionOverheadPercentText}" Width="*" />
+                            <DataGridTextColumn Header="Working set (MB)" Binding="{Binding WorkingSetMbText}" Width="*" />
+                            <DataGridTextColumn Header="Private (MB)" Binding="{Binding PrivateMbText}" Width="*" />
+                            <DataGridTextColumn Header="Pagefile (MB)" Binding="{Binding PagefileMbText}" Width="*" />
+                            <DataGridTextColumn Header="Latest file" Binding="{Binding LatestFileNameText}" Width="2.4*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <Border Background="#0D1520"
+                            BorderBrush="#243040"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16"
+                            IsVisible="{Binding HardFaults.ShowEmptyState}">
+                        <TextBlock Foreground="#9FB0C0"
+                                   TextWrapping="Wrap"
+                                   Text="{Binding HardFaults.EmptyStateText}" />
+                    </Border>
+                </Grid>
+
+                <Border Grid.Row="2"
+                        Padding="12"
+                        CornerRadius="8"
+                        Background="#111927"
+                        BorderBrush="#243040"
+                        BorderThickness="1"
+                        IsVisible="{Binding HardFaults.HasSelectedProcess}">
+                    <Grid ColumnDefinitions="260,*"
+                          ColumnSpacing="14">
+                        <TextBlock FontSize="15"
+                                   FontWeight="SemiBold"
+                                   Foreground="#E6EDF3"
+                                   TextWrapping="Wrap"
+                                   Text="{Binding HardFaults.SelectedProcessHeadline}" />
+                        <TextBlock Grid.Column="1"
+                                   Foreground="#9FB0C0"
+                                   TextWrapping="Wrap"
+                                   Text="{Binding HardFaults.SelectedProcessDetails}" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </TabItem>
+
+        <TabItem Header="Soft faults">
+            <Grid Margin="0,12,0,0"
+                  RowDefinitions="Auto,*,Auto"
+                  RowSpacing="8">
+                <TextBlock Foreground="#7D91A5"
+                           TextWrapping="Wrap"
+                           Text="Per-process soft page-fault attribution. These are satisfied without disk-backed hard-fault stall, so use this tab to separate memory churn and demand-zero activity from true I/O-backed latency." />
+
+                <Grid Grid.Row="1">
+                    <DataGrid ItemsSource="{Binding SoftFaults.ProcessRows}"
+                              SelectedItem="{Binding SoftFaults.SelectedProcess, Mode=TwoWay}"
+                              SelectionMode="Single"
+                              IsReadOnly="True"
+                              AutoGenerateColumns="False"
+                              BorderBrush="#243040"
+                              BorderThickness="1"
+                              CanUserReorderColumns="True"
+                              CanUserResizeColumns="True"
+                              GridLinesVisibility="Horizontal"
+                              MinHeight="180">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Process" Binding="{Binding FileName}" Width="2*" />
+                            <DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="*" />
+                            <DataGridTextColumn Header="Faults" Binding="{Binding SoftFaultCountText}" Width="0.9*" />
+                            <DataGridTextColumn Header="Recent/s" Binding="{Binding RecentFaultsPerSecondText}" Width="0.9*" />
+                            <DataGridTextColumn Header="Transition" Binding="{Binding TransitionFaultCountText}" Width="0.9*" />
+                            <DataGridTextColumn Header="Demand-zero" Binding="{Binding DemandZeroFaultCountText}" Width="0.9*" />
+                            <DataGridTextColumn Header="Copy-on-write" Binding="{Binding CopyOnWriteFaultCountText}" Width="0.9*" />
+                            <DataGridTextColumn Header="Guard-page" Binding="{Binding GuardPageFaultCountText}" Width="0.9*" />
+                            <DataGridTextColumn Header="Working set (MB)" Binding="{Binding WorkingSetMbText}" Width="*" />
+                            <DataGridTextColumn Header="Private (MB)" Binding="{Binding PrivateMbText}" Width="*" />
+                            <DataGridTextColumn Header="Pagefile (MB)" Binding="{Binding PagefileMbText}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <Border Background="#0D1520"
+                            BorderBrush="#243040"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16"
+                            IsVisible="{Binding SoftFaults.ShowEmptyState}">
+                        <TextBlock Foreground="#9FB0C0"
+                                   TextWrapping="Wrap"
+                                   Text="{Binding SoftFaults.EmptyStateText}" />
+                    </Border>
+                </Grid>
+
+                <Border Grid.Row="2"
+                        Padding="12"
+                        CornerRadius="8"
+                        Background="#111927"
+                        BorderBrush="#243040"
+                        BorderThickness="1"
+                        IsVisible="{Binding SoftFaults.HasSelectedProcess}">
+                    <Grid ColumnDefinitions="260,*"
+                          ColumnSpacing="14">
+                        <TextBlock FontSize="15"
+                                   FontWeight="SemiBold"
+                                   Foreground="#E6EDF3"
+                                   TextWrapping="Wrap"
+                                   Text="{Binding SoftFaults.SelectedProcessHeadline}" />
+                        <TextBlock Grid.Column="1"
+                                   Foreground="#9FB0C0"
+                                   TextWrapping="Wrap"
+                                   Text="{Binding SoftFaults.SelectedProcessDetails}" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </TabItem>
+    </TabControl>
+</UserControl>

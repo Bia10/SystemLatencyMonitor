@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsTestProject>true</IsTestProject>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SystemLatencyMonitor.Contracts\SystemLatencyMonitor.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\SystemLatencyMonitor.Domain\SystemLatencyMonitor.Domain.csproj" />
+    <ProjectReference Include="..\..\src\SystemLatencyMonitor.Kernel\SystemLatencyMonitor.Kernel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+  </ItemGroup>
+</Project>

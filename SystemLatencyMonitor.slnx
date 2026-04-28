@@ -1,0 +1,55 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/SystemLatencyMonitor.Analysis/SystemLatencyMonitor.Analysis.csproj">
+      <ProjectConfiguration Solution="Debug|x64" Project="Debug|x64" />
+      <ProjectConfiguration Solution="Release|x64" Project="Release|x64" />
+    </Project>
+    <Project Path="src/SystemLatencyMonitor.App/SystemLatencyMonitor.App.csproj">
+      <ProjectConfiguration Solution="Debug|x64" Project="Debug|x64" />
+      <ProjectConfiguration Solution="Release|x64" Project="Release|x64" />
+    </Project>
+    <Project Path="src/SystemLatencyMonitor.Contracts/SystemLatencyMonitor.Contracts.csproj">
+      <ProjectConfiguration Solution="Debug|x64" Project="Debug|x64" />
+      <ProjectConfiguration Solution="Release|x64" Project="Release|x64" />
+    </Project>
+    <Project Path="src/SystemLatencyMonitor.Domain/SystemLatencyMonitor.Domain.csproj">
+      <ProjectConfiguration Solution="Debug|x64" Project="Debug|x64" />
+      <ProjectConfiguration Solution="Release|x64" Project="Release|x64" />
+    </Project>
+    <Project Path="src/SystemLatencyMonitor.Kernel/SystemLatencyMonitor.Kernel.csproj">
+      <ProjectConfiguration Solution="Debug|x64" Project="Debug|x64" />
+      <ProjectConfiguration Solution="Release|x64" Project="Release|x64" />
+    </Project>
+    <Project Path="src/SystemLatencyMonitor.UI/SystemLatencyMonitor.UI.csproj">
+      <ProjectConfiguration Solution="Debug|x64" Project="Debug|x64" />
+      <ProjectConfiguration Solution="Release|x64" Project="Release|x64" />
+    </Project>
+  </Folder>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/SystemLatencyMonitor.Benchmarks/SystemLatencyMonitor.Benchmarks.csproj">
+      <ProjectConfiguration Solution="Debug|x64" Project="Debug|x64" />
+      <ProjectConfiguration Solution="Release|x64" Project="Release|x64" />
+    </Project>
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SystemLatencyMonitor.Analysis.Tests/SystemLatencyMonitor.Analysis.Tests.csproj">
+      <ProjectConfiguration Solution="Debug|x64" Project="Debug|x64" />
+      <ProjectConfiguration Solution="Release|x64" Project="Release|x64" />
+    </Project>
+    <Project Path="tests/SystemLatencyMonitor.App.Tests/SystemLatencyMonitor.App.Tests.csproj">
+      <ProjectConfiguration Solution="Debug|x64" Project="Debug|x64" />
+      <ProjectConfiguration Solution="Release|x64" Project="Release|x64" />
+    </Project>
+    <Project Path="tests/SystemLatencyMonitor.Domain.Tests/SystemLatencyMonitor.Domain.Tests.csproj">
+      <ProjectConfiguration Solution="Debug|x64" Project="Debug|x64" />
+      <ProjectConfiguration Solution="Release|x64" Project="Release|x64" />
+    </Project>
+    <Project Path="tests/SystemLatencyMonitor.Kernel.Tests/SystemLatencyMonitor.Kernel.Tests.csproj">
+      <ProjectConfiguration Solution="Debug|x64" Project="Debug|x64" />
+      <ProjectConfiguration Solution="Release|x64" Project="Release|x64" />
+    </Project>
+  </Folder>
+</Solution>

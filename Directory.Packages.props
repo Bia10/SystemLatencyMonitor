@@ -1,0 +1,30 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <AvaloniaVersion>12.0.1</AvaloniaVersion>
+  </PropertyGroup>
+  <ItemGroup Label="UI">
+    <PackageVersion Include="Avalonia" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Controls.DataGrid" Version="12.0.0" />
+    <PackageVersion Include="LiveChartsCore.SkiaSharpView.Avalonia" Version="2.0.0-rc4" />
+  </ItemGroup>
+  <ItemGroup Label="Reactive">
+    <PackageVersion Include="R3" Version="1.3.0" />
+    <PackageVersion Include="ObservableCollections" Version="3.3.4" />
+    <PackageVersion Include="ObservableCollections.R3" Version="3.3.4" />
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+  <ItemGroup Label="Heapless">
+    <PackageVersion Include="Bia.ValueBuffers" Version="0.9.0" />
+  </ItemGroup>
+  <ItemGroup Label="Diagnostics">
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.7" />
+    <PackageVersion Include="ZLogger" Version="2.5.10" />
+  </ItemGroup>
+  <ItemGroup Label="Tests">
+    <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
+    <PackageVersion Include="TUnit" Version="1.39.0" />
+  </ItemGroup>
+</Project>

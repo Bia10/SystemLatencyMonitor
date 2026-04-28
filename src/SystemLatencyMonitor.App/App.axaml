@@ -1,0 +1,55 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SystemLatencyMonitor.UI.ViewModels"
+             xmlns:views="using:SystemLatencyMonitor.UI.Views"
+             x:Class="SystemLatencyMonitor.App.App">
+
+    <Application.DataTemplates>
+        <DataTemplate DataType="{x:Type vm:MetricTrendViewModel}">
+            <views:TrendPanelView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:DriverTableViewModel}">
+            <views:DriverTableView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:CpuPanelViewModel}">
+            <views:CpuPanelView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ProcessViewModel}">
+            <views:ProcessView />
+        </DataTemplate>
+    </Application.DataTemplates>
+
+    <Application.Styles>
+        <FluentTheme />
+        <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+
+        <Style Selector="DataGrid">
+            <Setter Property="Background" Value="#0F1722" />
+            <Setter Property="BorderBrush" Value="#243040" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="#E6EDF3" />
+            <Setter Property="RowBackground" Value="#111927" />
+            <Setter Property="HorizontalGridLinesBrush" Value="#1E2B39" />
+            <Setter Property="VerticalGridLinesBrush" Value="#162230" />
+        </Style>
+
+        <Style Selector="DataGridColumnHeader">
+            <Setter Property="Background" Value="#16202A" />
+            <Setter Property="Foreground" Value="#C8D3DE" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="BorderBrush" Value="#243040" />
+            <Setter Property="BorderThickness" Value="0,0,1,1" />
+        </Style>
+
+        <Style Selector="DataGridRow">
+            <Setter Property="Foreground" Value="#E6EDF3" />
+            <Setter Property="MinHeight" Value="34" />
+        </Style>
+
+        <Style Selector="DataGridCell">
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="BorderBrush" Value="#1E2B39" />
+        </Style>
+    </Application.Styles>
+</Application>

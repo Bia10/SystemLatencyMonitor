@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>SystemLatencyMonitor</AssemblyName>
+    <RootNamespace>SystemLatencyMonitor.App</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SystemLatencyMonitor.Contracts\SystemLatencyMonitor.Contracts.csproj" />
+    <ProjectReference Include="..\SystemLatencyMonitor.Domain\SystemLatencyMonitor.Domain.csproj" />
+    <ProjectReference Include="..\SystemLatencyMonitor.Kernel\SystemLatencyMonitor.Kernel.csproj" />
+    <ProjectReference Include="..\SystemLatencyMonitor.Analysis\SystemLatencyMonitor.Analysis.csproj" />
+    <ProjectReference Include="..\SystemLatencyMonitor.UI\SystemLatencyMonitor.UI.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+    <PackageReference Include="ZLogger" />
+    <PackageReference Include="R3" />
+  </ItemGroup>
+</Project>
