@@ -5,45 +5,28 @@ namespace SystemLatencyMonitor.UI.ViewModels;
 
 internal sealed class ProcessSelectionCoordinator
 {
-    private bool _hasUserSelectedProcess;
-    private string _selectedProcessPid = string.Empty;
+    private readonly PidSelectionCoordinator<ProcessRowViewModel> _selection = new(static row => row.Pid);
 
-    public ProcessSelectionState Select(ProcessRowViewModel row, bool userInitiated)
+    public ProcessSelectionState Select(ProcessRowViewModel row, bool userInitiated) =>
+        Build(_selection.Select(row, userInitiated));
+
+    public ProcessSelectionState ReconcileRows(IReadOnlyList<ProcessRowViewModel> rows) =>
+        Build(_selection.ReconcileRows(rows));
+
+    private static ProcessSelectionState Build(PidSelectionResult<ProcessRowViewModel> selection)
     {
-        if (userInitiated)
-        {
-            _hasUserSelectedProcess = true;
-        }
-
-        _selectedProcessPid = row.Pid;
-        return Build(row, assignSelection: false);
-    }
-
-    public ProcessSelectionState ReconcileRows(IReadOnlyList<ProcessRowViewModel> rows)
-    {
-        if (!_hasUserSelectedProcess)
-        {
-            return rows.Count == 0 ? ProcessSelectionState.None : Build(rows[0], assignSelection: true);
-        }
-
-        if (string.IsNullOrEmpty(_selectedProcessPid))
+        if (!selection.HasSelection || selection.Row is null)
         {
             return ProcessSelectionState.None;
         }
 
-        for (var index = 0; index < rows.Count; index++)
-        {
-            if (rows[index].Pid == _selectedProcessPid)
-            {
-                return Build(rows[index], assignSelection: true);
-            }
-        }
-
-        return ProcessSelectionState.None;
+        return new(
+            selection.AssignSelection ? selection.Row : null,
+            true,
+            CreateProcessHeadline(selection.Row),
+            CreateProcessDetails(selection.Row)
+        );
     }
-
-    private static ProcessSelectionState Build(ProcessRowViewModel row, bool assignSelection) =>
-        new(assignSelection ? row : null, true, CreateProcessHeadline(row), CreateProcessDetails(row));
 
     [SkipLocalsInit]
     private static string CreateProcessHeadline(ProcessRowViewModel row)
@@ -130,45 +113,28 @@ internal readonly record struct ProcessSelectionState(
 
 internal sealed class SoftFaultSelectionCoordinator
 {
-    private bool _hasUserSelectedProcess;
-    private string _selectedProcessPid = string.Empty;
+    private readonly PidSelectionCoordinator<SoftFaultProcessRowViewModel> _selection = new(static row => row.Pid);
 
-    public SoftFaultProcessSelectionState Select(SoftFaultProcessRowViewModel row, bool userInitiated)
+    public SoftFaultProcessSelectionState Select(SoftFaultProcessRowViewModel row, bool userInitiated) =>
+        Build(_selection.Select(row, userInitiated));
+
+    public SoftFaultProcessSelectionState ReconcileRows(IReadOnlyList<SoftFaultProcessRowViewModel> rows) =>
+        Build(_selection.ReconcileRows(rows));
+
+    private static SoftFaultProcessSelectionState Build(PidSelectionResult<SoftFaultProcessRowViewModel> selection)
     {
-        if (userInitiated)
-        {
-            _hasUserSelectedProcess = true;
-        }
-
-        _selectedProcessPid = row.Pid;
-        return Build(row, assignSelection: false);
-    }
-
-    public SoftFaultProcessSelectionState ReconcileRows(IReadOnlyList<SoftFaultProcessRowViewModel> rows)
-    {
-        if (!_hasUserSelectedProcess)
-        {
-            return rows.Count == 0 ? SoftFaultProcessSelectionState.None : Build(rows[0], assignSelection: true);
-        }
-
-        if (string.IsNullOrEmpty(_selectedProcessPid))
+        if (!selection.HasSelection || selection.Row is null)
         {
             return SoftFaultProcessSelectionState.None;
         }
 
-        for (var index = 0; index < rows.Count; index++)
-        {
-            if (rows[index].Pid == _selectedProcessPid)
-            {
-                return Build(rows[index], assignSelection: true);
-            }
-        }
-
-        return SoftFaultProcessSelectionState.None;
+        return new(
+            selection.AssignSelection ? selection.Row : null,
+            true,
+            CreateProcessHeadline(selection.Row),
+            CreateProcessDetails(selection.Row)
+        );
     }
-
-    private static SoftFaultProcessSelectionState Build(SoftFaultProcessRowViewModel row, bool assignSelection) =>
-        new(assignSelection ? row : null, true, CreateProcessHeadline(row), CreateProcessDetails(row));
 
     [SkipLocalsInit]
     private static string CreateProcessHeadline(SoftFaultProcessRowViewModel row)

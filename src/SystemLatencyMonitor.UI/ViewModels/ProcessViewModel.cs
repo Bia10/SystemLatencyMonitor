@@ -38,11 +38,15 @@ public sealed partial class HardFaultProcessTabViewModel : ViewModelBase, IDispo
     private const string DefaultDetails =
         "Select a process row to pin hard-fault, stall, file, read, and memory details.";
 
-    private readonly Dictionary<int, ProcessRowViewModel> _rowsByPid = new();
     private readonly IDisposable _subscription;
     private readonly ProcessHardFaultProjector _projector = new();
     private readonly ProcessSelectionCoordinator _selectionCoordinator = new();
-    private ProcessRowViewModel[] _orderedRows = Array.Empty<ProcessRowViewModel>();
+    private readonly ProcessRowBinder<ProcessRowViewModel, ProcessRowSnapshot> _rowBinder = new(
+        static () => new ProcessRowViewModel(),
+        static snapshot => snapshot.PidValue,
+        static row => row.PidValue,
+        static (row, snapshot) => row.Apply(snapshot)
+    );
     private bool _applyingSelection;
 
     [ObservableProperty]
@@ -85,8 +89,13 @@ public sealed partial class HardFaultProcessTabViewModel : ViewModelBase, IDispo
             return;
         }
 
-        var rows = MaterializeRows(snapshot.Rows);
+        var rows = _rowBinder.Materialize(snapshot.Rows, out var requiresRebind);
         snapshot.Rows.Dispose();
+        if (requiresRebind)
+        {
+            ProcessRows = rows;
+        }
+
         EmptyStateText = snapshot.EmptyStateText;
         ApplySelection(_selectionCoordinator.ReconcileRows(rows));
     }
@@ -101,106 +110,28 @@ public sealed partial class HardFaultProcessTabViewModel : ViewModelBase, IDispo
         ApplySelection(_selectionCoordinator.Select(value, userInitiated: true));
     }
 
-    private ProcessRowViewModel[] MaterializeRows(PooledReadOnlyList<ProcessRowSnapshot> snapshots)
-    {
-        var requiresRebind = HasRowOrderChanged(snapshots);
-        var rows = requiresRebind ? new ProcessRowViewModel[snapshots.Count] : _orderedRows;
-        for (var index = 0; index < snapshots.Count; index++)
-        {
-            var snapshot = snapshots[index];
-            var row = GetOrCreateRow(snapshot.PidValue);
-
-            row.Apply(snapshot);
-            rows[index] = row;
-        }
-
-        if (requiresRebind)
-        {
-            _orderedRows = rows;
-            ProcessRows = rows;
-        }
-
-        return rows;
-    }
-
-    private bool HasRowOrderChanged(PooledReadOnlyList<ProcessRowSnapshot> snapshots)
-    {
-        if (_orderedRows.Length != snapshots.Count)
-        {
-            return true;
-        }
-
-        for (var index = 0; index < snapshots.Count; index++)
-        {
-            if (_orderedRows[index].PidValue != snapshots[index].PidValue)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private ProcessRowViewModel GetOrCreateRow(int pidValue)
-    {
-        if (_rowsByPid.TryGetValue(pidValue, out var row))
-        {
-            return row;
-        }
-
-        row = new ProcessRowViewModel();
-        _rowsByPid.Add(pidValue, row);
-        return row;
-    }
-
-    private void ApplySelection(ProcessSelectionState selection)
-    {
-        if (!selection.HasSelectedProcess)
-        {
-            ClearSelection();
-            return;
-        }
-
-        if (selection.SelectedProcess is not null && !ReferenceEquals(SelectedProcess, selection.SelectedProcess))
-        {
-            _applyingSelection = true;
-            try
-            {
-                SelectedProcess = selection.SelectedProcess;
-            }
-            finally
-            {
-                _applyingSelection = false;
-            }
-        }
-
-        HasSelectedProcess = true;
-        SelectedProcessHeadline = selection.Headline;
-        SelectedProcessDetails = selection.Details;
-    }
-
-    private void ClearSelection()
-    {
-        _applyingSelection = true;
-        try
-        {
-            SelectedProcess = null;
-        }
-        finally
-        {
-            _applyingSelection = false;
-        }
-
-        HasSelectedProcess = false;
-        SelectedProcessHeadline = DefaultHeadline;
-        SelectedProcessDetails = DefaultDetails;
-    }
+    private void ApplySelection(ProcessSelectionState selection) =>
+        ProcessSelectionApplier.Apply(
+            selection,
+            ref _applyingSelection,
+            static state => state.HasSelectedProcess,
+            static state => state.SelectedProcess,
+            static state => state.Headline,
+            static state => state.Details,
+            () => SelectedProcess,
+            value => SelectedProcess = value,
+            value => HasSelectedProcess = value,
+            value => SelectedProcessHeadline = value,
+            value => SelectedProcessDetails = value,
+            DefaultHeadline,
+            DefaultDetails
+        );
 
     public void Dispose()
     {
         _subscription.Dispose();
         _projector.Dispose();
-        _orderedRows = Array.Empty<ProcessRowViewModel>();
+        _rowBinder.Dispose();
     }
 }
 
@@ -210,11 +141,15 @@ public sealed partial class SoftFaultProcessTabViewModel : ViewModelBase, IDispo
     private const string DefaultDetails =
         "Select a process row to pin soft-fault counts, fault-type breakdown, and memory details.";
 
-    private readonly Dictionary<int, SoftFaultProcessRowViewModel> _rowsByPid = new();
     private readonly IDisposable _subscription;
     private readonly ProcessSoftFaultProjector _projector = new();
     private readonly SoftFaultSelectionCoordinator _selectionCoordinator = new();
-    private SoftFaultProcessRowViewModel[] _orderedRows = Array.Empty<SoftFaultProcessRowViewModel>();
+    private readonly ProcessRowBinder<SoftFaultProcessRowViewModel, SoftFaultProcessRowSnapshot> _rowBinder = new(
+        static () => new SoftFaultProcessRowViewModel(),
+        static snapshot => snapshot.PidValue,
+        static row => row.PidValue,
+        static (row, snapshot) => row.Apply(snapshot)
+    );
     private bool _applyingSelection;
 
     [ObservableProperty]
@@ -257,8 +192,13 @@ public sealed partial class SoftFaultProcessTabViewModel : ViewModelBase, IDispo
             return;
         }
 
-        var rows = MaterializeRows(snapshot.Rows);
+        var rows = _rowBinder.Materialize(snapshot.Rows, out var requiresRebind);
         snapshot.Rows.Dispose();
+        if (requiresRebind)
+        {
+            ProcessRows = rows;
+        }
+
         EmptyStateText = snapshot.EmptyStateText;
         ApplySelection(_selectionCoordinator.ReconcileRows(rows));
     }
@@ -273,106 +213,28 @@ public sealed partial class SoftFaultProcessTabViewModel : ViewModelBase, IDispo
         ApplySelection(_selectionCoordinator.Select(value, userInitiated: true));
     }
 
-    private SoftFaultProcessRowViewModel[] MaterializeRows(PooledReadOnlyList<SoftFaultProcessRowSnapshot> snapshots)
-    {
-        var requiresRebind = HasRowOrderChanged(snapshots);
-        var rows = requiresRebind ? new SoftFaultProcessRowViewModel[snapshots.Count] : _orderedRows;
-        for (var index = 0; index < snapshots.Count; index++)
-        {
-            var snapshot = snapshots[index];
-            var row = GetOrCreateRow(snapshot.PidValue);
-
-            row.Apply(snapshot);
-            rows[index] = row;
-        }
-
-        if (requiresRebind)
-        {
-            _orderedRows = rows;
-            ProcessRows = rows;
-        }
-
-        return rows;
-    }
-
-    private bool HasRowOrderChanged(PooledReadOnlyList<SoftFaultProcessRowSnapshot> snapshots)
-    {
-        if (_orderedRows.Length != snapshots.Count)
-        {
-            return true;
-        }
-
-        for (var index = 0; index < snapshots.Count; index++)
-        {
-            if (_orderedRows[index].PidValue != snapshots[index].PidValue)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private SoftFaultProcessRowViewModel GetOrCreateRow(int pidValue)
-    {
-        if (_rowsByPid.TryGetValue(pidValue, out var row))
-        {
-            return row;
-        }
-
-        row = new SoftFaultProcessRowViewModel();
-        _rowsByPid.Add(pidValue, row);
-        return row;
-    }
-
-    private void ApplySelection(SoftFaultProcessSelectionState selection)
-    {
-        if (!selection.HasSelectedProcess)
-        {
-            ClearSelection();
-            return;
-        }
-
-        if (selection.SelectedProcess is not null && !ReferenceEquals(SelectedProcess, selection.SelectedProcess))
-        {
-            _applyingSelection = true;
-            try
-            {
-                SelectedProcess = selection.SelectedProcess;
-            }
-            finally
-            {
-                _applyingSelection = false;
-            }
-        }
-
-        HasSelectedProcess = true;
-        SelectedProcessHeadline = selection.Headline;
-        SelectedProcessDetails = selection.Details;
-    }
-
-    private void ClearSelection()
-    {
-        _applyingSelection = true;
-        try
-        {
-            SelectedProcess = null;
-        }
-        finally
-        {
-            _applyingSelection = false;
-        }
-
-        HasSelectedProcess = false;
-        SelectedProcessHeadline = DefaultHeadline;
-        SelectedProcessDetails = DefaultDetails;
-    }
+    private void ApplySelection(SoftFaultProcessSelectionState selection) =>
+        ProcessSelectionApplier.Apply(
+            selection,
+            ref _applyingSelection,
+            static state => state.HasSelectedProcess,
+            static state => state.SelectedProcess,
+            static state => state.Headline,
+            static state => state.Details,
+            () => SelectedProcess,
+            value => SelectedProcess = value,
+            value => HasSelectedProcess = value,
+            value => SelectedProcessHeadline = value,
+            value => SelectedProcessDetails = value,
+            DefaultHeadline,
+            DefaultDetails
+        );
 
     public void Dispose()
     {
         _subscription.Dispose();
         _projector.Dispose();
-        _orderedRows = Array.Empty<SoftFaultProcessRowViewModel>();
+        _rowBinder.Dispose();
     }
 }
 
