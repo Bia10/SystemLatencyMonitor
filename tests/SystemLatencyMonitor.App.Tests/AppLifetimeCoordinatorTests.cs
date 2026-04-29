@@ -150,6 +150,7 @@ public sealed class AppLifetimeCoordinatorTests
 
         await sessionService.StopEntered;
         sessionService.ReleaseStop();
+        await sessionService.StopCompleted;
         await await returnedTaskSource.Task;
         callerThread.Join();
         await Assert.That(sessionService.StopCallCount).IsEqualTo(1);
@@ -217,14 +218,19 @@ public sealed class AppLifetimeCoordinatorTests
     {
         private readonly ManualResetEventSlim _releaseStop = new(false);
         private readonly TaskCompletionSource _stopEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _stopCompleted = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public Task StopEntered => _stopEntered.Task;
+
+        public Task StopCompleted => _stopCompleted.Task;
 
         public override Task StopAsync(CancellationToken cancellationToken = default)
         {
             _stopEntered.TrySetResult();
             _releaseStop.Wait(cancellationToken);
-            return base.StopAsync(cancellationToken);
+            var result = base.StopAsync(cancellationToken);
+            _stopCompleted.TrySetResult();
+            return result;
         }
 
         public void ReleaseStop() => _releaseStop.Set();
