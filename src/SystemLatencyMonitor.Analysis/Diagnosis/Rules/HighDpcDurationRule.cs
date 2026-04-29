@@ -13,8 +13,7 @@ public sealed class HighDpcDurationRule : IDiagnosisRule
 
     public DiagnosisEntry? Evaluate(in DiagnosisInput input)
     {
-        var samples = input.DpcSamples;
-        if (samples is null)
+        if (!input.TryGetDpcSamples(out var samples))
         {
             return null;
         }

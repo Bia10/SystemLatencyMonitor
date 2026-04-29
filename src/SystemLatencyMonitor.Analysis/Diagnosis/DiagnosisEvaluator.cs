@@ -12,11 +12,7 @@ public sealed class DiagnosisEvaluator : IDiagnosisEvaluator
         _rules = rules;
     }
 
-    public bool TryCreateLatencyDiagnosis(in InterruptLatencySample sample, out DiagnosisEntry entry) =>
-        TryEvaluate(DiagnosisInput.ForLatency(sample), out entry);
-
-    public bool TryCreateDpcDiagnosis(IReadOnlyList<DpcSample> samples, long timestampQpc, out DiagnosisEntry entry) =>
-        TryEvaluate(DiagnosisInput.ForDpc(samples, timestampQpc), out entry);
+    public bool TryCreateDiagnosis(in DiagnosisInput input, out DiagnosisEntry entry) => TryEvaluate(input, out entry);
 
     private bool TryEvaluate(in DiagnosisInput input, out DiagnosisEntry entry)
     {

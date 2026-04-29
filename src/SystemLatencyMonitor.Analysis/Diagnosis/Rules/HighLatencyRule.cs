@@ -13,7 +13,7 @@ public sealed class HighLatencyRule : IDiagnosisRule
 
     public DiagnosisEntry? Evaluate(in DiagnosisInput input)
     {
-        if (input.LatencySample is not { } sample)
+        if (!input.TryGetLatencySample(out var sample))
         {
             return null;
         }

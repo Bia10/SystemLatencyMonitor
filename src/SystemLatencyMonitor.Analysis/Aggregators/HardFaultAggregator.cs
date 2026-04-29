@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using R3;
 using SystemLatencyMonitor.Contracts;
 using SystemLatencyMonitor.Domain;
@@ -7,24 +6,16 @@ namespace SystemLatencyMonitor.Analysis.Aggregators;
 
 public sealed class HardFaultAggregator : IHardFaultAggregator
 {
-    private const int UnknownProcessNameIndex = -1;
-    private const int SystemPid = 4;
-
-    private readonly Subject<IReadOnlyList<ProcessHardFaultSample>> _subject = new();
-    private readonly Dictionary<int, HardFaultAccumulator> _accumulators = new();
-    private readonly Dictionary<int, ProcessMemorySnapshot> _processSnapshots = new();
-    private readonly Dictionary<int, ProcessMemorySnapshot> _processSnapshotScratch = new();
-    private readonly Dictionary<int, int> _pidNameIndex = new();
-    private readonly IDisposable _hardFaultSubscription;
-    private readonly IDisposable _processSnapshotSubscription;
-    private readonly SystemLatencyMonitor.Domain.IProcessSnapshotProvider _processSnapshotProvider;
-    private readonly WindowedAggregationPump _windowPump;
-    private readonly object _gate = new();
-    private readonly TimeSpan _window;
+    private readonly ProcessFaultAggregatorCore<
+        RawHardFaultEvent,
+        HardFaultAccumulator,
+        ProcessHardFaultSample,
+        double
+    > _core;
 
     public HardFaultAggregator(
         Observable<RawHardFaultEvent> hardFaultEvents,
-        SystemLatencyMonitor.Domain.IProcessSnapshotProvider processSnapshotProvider,
+        IProcessSnapshotProvider processSnapshotProvider,
         TimeSpan window
     )
     {
@@ -33,37 +24,25 @@ public sealed class HardFaultAggregator : IHardFaultAggregator
             throw new ArgumentOutOfRangeException(nameof(window), window, "Aggregation window must be positive.");
         }
 
-        _window = window;
-        _processSnapshotProvider = processSnapshotProvider;
-        _windowPump = new WindowedAggregationPump(window, EmitSnapshot);
-        _hardFaultSubscription = hardFaultEvents.Subscribe(OnHardFault);
-        _processSnapshotSubscription = processSnapshotProvider.SnapshotCompleted.Subscribe(
-            this,
-            static (_, self) => self.RefreshProcessSnapshots()
+        _core = new ProcessFaultAggregatorCore<RawHardFaultEvent, HardFaultAccumulator, ProcessHardFaultSample, double>(
+            hardFaultEvents,
+            processSnapshotProvider,
+            window,
+            static hardFaultEvent => hardFaultEvent.ProcessId,
+            static accumulator => accumulator.Pid,
+            AccumulateHardFault,
+            ComputeTotalStallMilliseconds,
+            BuildSample,
+            ByStallDescending.Instance
         );
     }
 
-    public Observable<IReadOnlyList<ProcessHardFaultSample>> Samples => _subject;
-
-    private void OnHardFault(RawHardFaultEvent hardFaultEvent)
-    {
-        _windowPump.EnsureStarted();
-
-        lock (_gate)
-        {
-            var pid = NormalizeProcessId(hardFaultEvent.ProcessId);
-            ref var accumulator = ref CollectionsMarshal.GetValueRefOrAddDefault(_accumulators, pid, out _);
-            AccumulateHardFault(ref accumulator, pid, in hardFaultEvent);
-        }
-    }
-
-    private static int NormalizeProcessId(uint processId) =>
-        processId is 0U or uint.MaxValue or > int.MaxValue ? SystemPid : (int)processId;
+    public Observable<IReadOnlyList<ProcessHardFaultSample>> Samples => _core.Samples;
 
     private static void AccumulateHardFault(
         ref HardFaultAccumulator accumulator,
         int pid,
-        in RawHardFaultEvent hardFaultEvent
+        RawHardFaultEvent hardFaultEvent
     )
     {
         accumulator.Pid = pid;
@@ -81,76 +60,47 @@ public sealed class HardFaultAggregator : IHardFaultAggregator
         }
     }
 
-    private void EmitSnapshot() => _subject.OnNext(SnapshotAndReset());
-
-    private void RefreshProcessSnapshots()
+    private static double ComputeTotalStallMilliseconds(IReadOnlyCollection<HardFaultAccumulator> accumulators)
     {
-        lock (_gate)
+        var totalStallMilliseconds = 0D;
+        foreach (var accumulator in accumulators)
         {
-            _processSnapshotProvider.CopyLatestSnapshotsTo(_processSnapshotScratch);
-            foreach (var pair in _processSnapshotScratch)
-            {
-                _processSnapshots[pair.Key] = pair.Value;
-                _pidNameIndex[pair.Key] = pair.Value.ProcessNameIndex;
-            }
+            totalStallMilliseconds += accumulator.TotalStallMilliseconds;
         }
+
+        return totalStallMilliseconds;
     }
 
-    private IReadOnlyList<ProcessHardFaultSample> SnapshotAndReset()
+    private static ProcessHardFaultSample BuildSample(
+        HardFaultAccumulator accumulator,
+        ProcessFaultSampleContext context,
+        TimeSpan window,
+        double totalStallMilliseconds
+    )
     {
-        var windowMilliseconds = _window.TotalMilliseconds;
-        ProcessHardFaultSample[] snapshot;
+        var averageStallMilliseconds =
+            accumulator.Count == 0 ? 0D : accumulator.TotalStallMilliseconds / accumulator.Count;
+        var stallSharePercent =
+            totalStallMilliseconds <= 0D ? 0D : accumulator.TotalStallMilliseconds / totalStallMilliseconds * 100D;
+        var overheadPercent =
+            window.TotalMilliseconds <= 0D ? 0D : accumulator.TotalStallMilliseconds / window.TotalMilliseconds * 100D;
 
-        lock (_gate)
-        {
-            var totalStallMilliseconds = 0D;
-            foreach (var accumulator in _accumulators.Values)
-            {
-                totalStallMilliseconds += accumulator.TotalStallMilliseconds;
-            }
-
-            snapshot = new ProcessHardFaultSample[_accumulators.Count];
-            var count = 0;
-            foreach (var accumulator in _accumulators.Values)
-            {
-                var hasMemorySnapshot = _processSnapshots.TryGetValue(accumulator.Pid, out var processSnapshot);
-                var nameIndex =
-                    hasMemorySnapshot ? processSnapshot.ProcessNameIndex
-                    : _pidNameIndex.TryGetValue(accumulator.Pid, out var cachedName) ? cachedName
-                    : UnknownProcessNameIndex;
-
-                var averageStallMilliseconds =
-                    accumulator.Count == 0 ? 0D : accumulator.TotalStallMilliseconds / accumulator.Count;
-                var stallSharePercent =
-                    totalStallMilliseconds <= 0D
-                        ? 0D
-                        : accumulator.TotalStallMilliseconds / totalStallMilliseconds * 100D;
-                var overheadPercent =
-                    windowMilliseconds <= 0D ? 0D : accumulator.TotalStallMilliseconds / windowMilliseconds * 100D;
-
-                snapshot[count++] = new ProcessHardFaultSample(
-                    accumulator.Pid,
-                    nameIndex,
-                    accumulator.Count,
-                    accumulator.Count / _window.TotalSeconds,
-                    accumulator.TotalStallMilliseconds,
-                    averageStallMilliseconds,
-                    accumulator.PeakStallMilliseconds,
-                    stallSharePercent,
-                    overheadPercent,
-                    accumulator.TotalReadBytes,
-                    hasMemorySnapshot ? processSnapshot.WorkingSetBytes : 0UL,
-                    hasMemorySnapshot ? processSnapshot.PagefileUsageBytes : 0UL,
-                    hasMemorySnapshot ? processSnapshot.PrivateBytes : 0UL,
-                    accumulator.LatestFileName
-                );
-            }
-
-            _accumulators.Clear();
-        }
-
-        Array.Sort(snapshot, ByStallDescending.Instance);
-        return snapshot;
+        return new ProcessHardFaultSample(
+            accumulator.Pid,
+            context.ProcessNameIndex,
+            accumulator.Count,
+            accumulator.Count / window.TotalSeconds,
+            accumulator.TotalStallMilliseconds,
+            averageStallMilliseconds,
+            accumulator.PeakStallMilliseconds,
+            stallSharePercent,
+            overheadPercent,
+            accumulator.TotalReadBytes,
+            context.WorkingSetBytes,
+            context.PagefileUsageBytes,
+            context.PrivateBytes,
+            accumulator.LatestFileName
+        );
     }
 
     private sealed class ByStallDescending : IComparer<ProcessHardFaultSample>
@@ -166,13 +116,7 @@ public sealed class HardFaultAggregator : IHardFaultAggregator
         }
     }
 
-    public async ValueTask DisposeAsync()
-    {
-        _hardFaultSubscription.Dispose();
-        _processSnapshotSubscription.Dispose();
-        await _windowPump.DisposeAsync().ConfigureAwait(false);
-        _subject.OnCompleted();
-    }
+    public ValueTask DisposeAsync() => _core.DisposeAsync();
 
     private struct HardFaultAccumulator
     {
