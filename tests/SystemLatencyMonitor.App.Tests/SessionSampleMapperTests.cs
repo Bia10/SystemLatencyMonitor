@@ -48,7 +48,7 @@ public sealed class SessionSampleMapperTests
     [Test]
     public async Task MapHardFaults_MapsNamesAndRetainsMetrics()
     {
-        using var mapped = SessionSampleMapper.MapHardFaults(
+        var mapped = SessionSampleMapper.MapHardFaults(
             [
                 new ProcessHardFaultSample(
                     42,
@@ -81,7 +81,7 @@ public sealed class SessionSampleMapperTests
     [Test]
     public async Task MapSoftFaults_MapsNamesAndRetainsCategoryCounts()
     {
-        using var mapped = SessionSampleMapper.MapSoftFaults(
+        var mapped = SessionSampleMapper.MapSoftFaults(
             [new ProcessSoftFaultSample(42, 2, 7L, 14D, 2L, 3L, 1L, 1L, 1024UL, 2048UL, 4096UL)],
             new StubProcessNameRegistry(2, "game.exe")
         );

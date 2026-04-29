@@ -1,12 +1,83 @@
 using R3;
 using SystemLatencyMonitor.Analysis.Diagnosis;
 using SystemLatencyMonitor.App.Services;
+using SystemLatencyMonitor.Contracts;
 using SystemLatencyMonitor.Domain;
 
 namespace SystemLatencyMonitor.App.Tests;
 
 public sealed class LatencySessionServiceTests
 {
+    [Test]
+    public async Task HardFaults_RetainedSnapshotRemainsValidAfterCallbackReturns()
+    {
+        var runtime = new FakeLatencySessionRuntime(startResults: [true]);
+        var diagnosisMonitor = new FakeDiagnosisMonitor();
+        var processRegistry = new ProcessNameRegistry();
+        var processNameIndex = processRegistry.Register("game.exe".AsSpan());
+        await using var service = new LatencySessionService(
+            runtime,
+            diagnosisMonitor,
+            new DiagnosisMessageFormatter(new DriverRegistry()),
+            new DriverRegistry(),
+            processRegistry
+        );
+
+        IReadOnlyList<SessionProcessHardFaultSample>? retained = null;
+        using var subscription = service.HardFaults.Subscribe(samples => retained = samples);
+
+        runtime.PublishHardFaults([
+            new ProcessHardFaultSample(
+                42,
+                processNameIndex,
+                5L,
+                2.5D,
+                30D,
+                6D,
+                10D,
+                12D,
+                4D,
+                512UL,
+                1024UL,
+                2048UL,
+                4096UL
+            ),
+        ]);
+
+        await Assert.That(retained).IsNotNull();
+        await Assert.That(retained!.Count).IsEqualTo(1);
+        await Assert.That(retained[0].ProcessName).IsEqualTo("game.exe");
+        await Assert.That(retained[0].WindowOverheadPercent).IsEqualTo(4D);
+    }
+
+    [Test]
+    public async Task SoftFaults_RetainedSnapshotRemainsValidAfterCallbackReturns()
+    {
+        var runtime = new FakeLatencySessionRuntime(startResults: [true]);
+        var diagnosisMonitor = new FakeDiagnosisMonitor();
+        var processRegistry = new ProcessNameRegistry();
+        var processNameIndex = processRegistry.Register("game.exe".AsSpan());
+        await using var service = new LatencySessionService(
+            runtime,
+            diagnosisMonitor,
+            new DiagnosisMessageFormatter(new DriverRegistry()),
+            new DriverRegistry(),
+            processRegistry
+        );
+
+        IReadOnlyList<SessionProcessSoftFaultSample>? retained = null;
+        using var subscription = service.SoftFaults.Subscribe(samples => retained = samples);
+
+        runtime.PublishSoftFaults([
+            new ProcessSoftFaultSample(42, processNameIndex, 7L, 14D, 2L, 3L, 1L, 1L, 1024UL, 2048UL, 4096UL),
+        ]);
+
+        await Assert.That(retained).IsNotNull();
+        await Assert.That(retained!.Count).IsEqualTo(1);
+        await Assert.That(retained[0].ProcessName).IsEqualTo("game.exe");
+        await Assert.That(retained[0].DemandZeroFaultCount).IsEqualTo(3L);
+    }
+
     [Test]
     public async Task StartAsync_PublishesHealthyStateOnlyWhenRuntimeStarts()
     {
@@ -67,6 +138,10 @@ public sealed class LatencySessionServiceTests
         public Observable<IReadOnlyList<ProcessHardFaultSample>> HardFaults => _hardFaults;
 
         public Observable<IReadOnlyList<ProcessSoftFaultSample>> SoftFaults => _softFaults;
+
+        public void PublishHardFaults(IReadOnlyList<ProcessHardFaultSample> samples) => _hardFaults.OnNext(samples);
+
+        public void PublishSoftFaults(IReadOnlyList<ProcessSoftFaultSample> samples) => _softFaults.OnNext(samples);
 
         public Task<bool> StartAsync(CancellationToken cancellationToken = default)
         {
@@ -132,6 +207,10 @@ public sealed class LatencySessionServiceTests
         public Observable<IReadOnlyList<ProcessHardFaultSample>> HardFaults => _hardFaults;
 
         public Observable<IReadOnlyList<ProcessSoftFaultSample>> SoftFaults => _softFaults;
+
+        public void PublishHardFaults(IReadOnlyList<ProcessHardFaultSample> samples) => _hardFaults.OnNext(samples);
+
+        public void PublishSoftFaults(IReadOnlyList<ProcessSoftFaultSample> samples) => _softFaults.OnNext(samples);
 
         public Task<bool> StartAsync(CancellationToken cancellationToken = default) =>
             Task.FromException<bool>(new InvalidOperationException("boom"));

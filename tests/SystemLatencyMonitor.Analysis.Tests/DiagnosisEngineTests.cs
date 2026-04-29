@@ -7,12 +7,12 @@ namespace SystemLatencyMonitor.Analysis.Tests;
 public sealed class DiagnosisEngineTests
 {
     [Test]
-    public async Task TryCreateLatencyDiagnosis_ReturnsWarningForElevatedLatency()
+    public async Task TryCreateDiagnosis_ReturnsWarningForElevatedLatency()
     {
         var evaluator = CreateEvaluator();
 
-        var created = evaluator.TryCreateLatencyDiagnosis(
-            new InterruptLatencySample(1200D, 1200D, 42L),
+        var created = evaluator.TryCreateDiagnosis(
+            DiagnosisInput.ForLatency(new InterruptLatencySample(1200D, 1200D, 42L)),
             out var diagnosis
         );
 
@@ -21,16 +21,16 @@ public sealed class DiagnosisEngineTests
     }
 
     [Test]
-    public async Task TryCreateLatencyDiagnosis_UsesBarThresholdBoundaries()
+    public async Task TryCreateDiagnosis_UsesLatencyThresholdBoundaries()
     {
         var evaluator = CreateEvaluator();
 
-        var warningCreated = evaluator.TryCreateLatencyDiagnosis(
-            new InterruptLatencySample(1000D, 1000D, 42L),
+        var warningCreated = evaluator.TryCreateDiagnosis(
+            DiagnosisInput.ForLatency(new InterruptLatencySample(1000D, 1000D, 42L)),
             out var warningDiagnosis
         );
-        var criticalCreated = evaluator.TryCreateLatencyDiagnosis(
-            new InterruptLatencySample(2000D, 2000D, 43L),
+        var criticalCreated = evaluator.TryCreateDiagnosis(
+            DiagnosisInput.ForLatency(new InterruptLatencySample(2000D, 2000D, 43L)),
             out var criticalDiagnosis
         );
 
@@ -71,7 +71,55 @@ public sealed class DiagnosisEngineTests
     }
 
     [Test]
-    public async Task TryCreateDpcDiagnosis_DetectsCriticalDriverRegardlessOfInputOrder()
+    public async Task FormatMessage_DoesNotFallbackToLatencyForWarningDpcBelowThreshold()
+    {
+        var registry = new DriverRegistry();
+        var driverIndex = registry.Register("ndis.sys".AsSpan());
+        var formatter = new DiagnosisMessageFormatter(registry);
+
+        var message = formatter.FormatMessage(
+            new DiagnosisEntry(DiagnosisLevel.Warning, 100L, DiagnosisTriggerKind.Dpc, 1D, driverIndex)
+        );
+
+        await Assert
+            .That(message)
+            .IsEqualTo("Warning - top DPC driver ndis.sys reached 1 us. Monitor the system for sustained spikes.");
+    }
+
+    [Test]
+    public async Task FormatMessage_ThrowsForUnknownTriggerKind()
+    {
+        var formatter = new DiagnosisMessageFormatter(new DriverRegistry());
+
+        await Assert
+            .That(() =>
+                formatter.FormatMessage(
+                    new DiagnosisEntry(DiagnosisLevel.Warning, 100L, (DiagnosisTriggerKind)99, 1250D)
+                )
+            )
+            .Throws<ArgumentOutOfRangeException>();
+    }
+
+    [Test]
+    public async Task FormatMessage_UsesInjectedFormatterForCustomTrigger()
+    {
+        var formatter = new DiagnosisMessageFormatter(
+            new DriverRegistry(),
+            new Dictionary<DiagnosisTriggerKind, Func<DiagnosisEntry, string>>
+            {
+                [(DiagnosisTriggerKind)99] = static _ => "Custom diagnosis stream triggered.",
+            }
+        );
+
+        var message = formatter.FormatMessage(
+            new DiagnosisEntry(DiagnosisLevel.Warning, 100L, (DiagnosisTriggerKind)99, 1250D)
+        );
+
+        await Assert.That(message).IsEqualTo("Custom diagnosis stream triggered.");
+    }
+
+    [Test]
+    public async Task TryCreateDiagnosis_DetectsCriticalDpcDriverRegardlessOfInputOrder()
     {
         var registry = new DriverRegistry();
         var evaluator = CreateEvaluator();
@@ -85,7 +133,7 @@ public sealed class DiagnosisEngineTests
             new DpcSample(worstIndex, 1200D, 1.2D, 0.12D, 1L, 0L, 0L, 1L, 0L, 99L),
         };
 
-        var created = evaluator.TryCreateDpcDiagnosis(samples, 99L, out var entry);
+        var created = evaluator.TryCreateDiagnosis(DiagnosisInput.ForDpc(samples), out var entry);
 
         await Assert.That(created).IsTrue();
         await Assert.That(entry.Level).IsEqualTo(DiagnosisLevel.Critical);
@@ -93,7 +141,7 @@ public sealed class DiagnosisEngineTests
     }
 
     [Test]
-    public async Task TryCreateDpcDiagnosis_ReturnsWarningForHighDriverExecution()
+    public async Task TryCreateDiagnosis_ReturnsWarningForHighDriverExecution()
     {
         var evaluator = CreateEvaluator();
         var samples = new List<DpcSample>
@@ -102,7 +150,7 @@ public sealed class DiagnosisEngineTests
             new DpcSample(2, 750D, 0.75D, 0.07D, 1L, 0L, 0L, 1L, 0L, 99L),
         };
 
-        var created = evaluator.TryCreateDpcDiagnosis(samples, 99L, out var entry);
+        var created = evaluator.TryCreateDiagnosis(DiagnosisInput.ForDpc(samples), out var entry);
 
         await Assert.That(created).IsTrue();
         await Assert.That(entry.Level).IsEqualTo(DiagnosisLevel.Warning);

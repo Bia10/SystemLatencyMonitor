@@ -5,6 +5,18 @@ namespace SystemLatencyMonitor.Domain.Tests;
 public sealed class ProcessNameRegistryTests
 {
     [Test]
+    public async Task Register_DeduplicatesMatchingNames()
+    {
+        var registry = new ProcessNameRegistry();
+
+        var first = registry.Register("game.exe".AsSpan());
+        var second = registry.Register("game.exe".AsSpan());
+
+        await Assert.That(second).IsEqualTo(first);
+        await Assert.That(registry.GetNameString(first)).IsEqualTo("game.exe");
+    }
+
+    [Test]
     public async Task Register_WhenCapacityExceeded_DoesNotAliasFirstEntry()
     {
         var registry = new ProcessNameRegistry();

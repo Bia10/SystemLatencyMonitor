@@ -28,6 +28,17 @@ public sealed class AsyncDisposeTimeoutTests
         blocker.SetResult();
     }
 
+    [Test]
+    public async Task DisposeAsync_ReturnsFalseWhenDisposeThrows()
+    {
+        var disposable = new ThrowingAsyncDisposable();
+
+        var disposed = await AsyncDisposeTimeout.DisposeAsync(disposable, TimeSpan.FromSeconds(1));
+
+        await Assert.That(disposed).IsFalse();
+        await Assert.That(disposable.DisposeCallCount).IsEqualTo(1);
+    }
+
     private sealed class FakeAsyncDisposable(Task disposeTask) : IAsyncDisposable
     {
         public int DisposeCallCount { get; private set; }
@@ -36,6 +47,17 @@ public sealed class AsyncDisposeTimeoutTests
         {
             DisposeCallCount++;
             await disposeTask.ConfigureAwait(false);
+        }
+    }
+
+    private sealed class ThrowingAsyncDisposable : IAsyncDisposable
+    {
+        public int DisposeCallCount { get; private set; }
+
+        public ValueTask DisposeAsync()
+        {
+            DisposeCallCount++;
+            return ValueTask.FromException(new InvalidOperationException("boom"));
         }
     }
 }

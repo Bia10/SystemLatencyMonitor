@@ -60,19 +60,23 @@ public sealed class UiCoordinatorTests
         var firstRow = CreateProcessRow(pidValue: 42, fileName: "alpha.exe", recentFaultsPerSecond: "1.25");
         var secondRow = CreateProcessRow(pidValue: 84, fileName: "beta.exe", recentFaultsPerSecond: "2.50");
 
-        var autoSelection = coordinator.ReconcileRows([firstRow, secondRow]);
-        var userSelection = coordinator.Select(secondRow, userInitiated: true);
-
         var rebuiltSecondRow = CreateProcessRow(pidValue: 84, fileName: "beta.exe", recentFaultsPerSecond: "3.75");
         var rebuiltFirstRow = CreateProcessRow(pidValue: 42, fileName: "alpha.exe", recentFaultsPerSecond: "0.50");
-        var restored = coordinator.ReconcileRows([rebuiltSecondRow, rebuiltFirstRow]);
 
-        await Assert.That(autoSelection.HasSelectedProcess).IsTrue();
-        await Assert.That(ReferenceEquals(autoSelection.SelectedProcess, firstRow)).IsTrue();
-        await Assert.That(userSelection.Headline).Contains("beta.exe");
-        await Assert.That(restored.HasSelectedProcess).IsTrue();
-        await Assert.That(ReferenceEquals(restored.SelectedProcess, rebuiltSecondRow)).IsTrue();
-        await Assert.That(restored.Details).Contains("Recent rate: 3.75 faults/s");
+        await AssertPidSelectionRestored(
+            firstRow,
+            secondRow,
+            rebuiltFirstRow,
+            rebuiltSecondRow,
+            reconcileRows: coordinator.ReconcileRows,
+            select: coordinator.Select,
+            hasSelection: static selection => selection.HasSelectedProcess,
+            getSelectedRow: static selection => selection.SelectedProcess,
+            getHeadline: static selection => selection.Headline,
+            getDetails: static selection => selection.Details,
+            expectedHeadlineFragment: "beta.exe",
+            expectedDetailsFragment: "Recent rate: 3.75 faults/s"
+        );
     }
 
     [Test]
@@ -99,9 +103,6 @@ public sealed class UiCoordinatorTests
         var firstRow = CreateSoftFaultProcessRow(pidValue: 42, fileName: "alpha.exe", recentFaultsPerSecond: "1.25");
         var secondRow = CreateSoftFaultProcessRow(pidValue: 84, fileName: "beta.exe", recentFaultsPerSecond: "2.50");
 
-        var autoSelection = coordinator.ReconcileRows([firstRow, secondRow]);
-        var userSelection = coordinator.Select(secondRow, userInitiated: true);
-
         var rebuiltSecondRow = CreateSoftFaultProcessRow(
             pidValue: 84,
             fileName: "beta.exe",
@@ -112,14 +113,49 @@ public sealed class UiCoordinatorTests
             fileName: "alpha.exe",
             recentFaultsPerSecond: "0.50"
         );
-        var restored = coordinator.ReconcileRows([rebuiltSecondRow, rebuiltFirstRow]);
 
-        await Assert.That(autoSelection.HasSelectedProcess).IsTrue();
-        await Assert.That(ReferenceEquals(autoSelection.SelectedProcess, firstRow)).IsTrue();
-        await Assert.That(userSelection.Headline).Contains("beta.exe");
-        await Assert.That(restored.HasSelectedProcess).IsTrue();
-        await Assert.That(ReferenceEquals(restored.SelectedProcess, rebuiltSecondRow)).IsTrue();
-        await Assert.That(restored.Details).Contains("Recent rate: 3.75 faults/s");
+        await AssertPidSelectionRestored(
+            firstRow,
+            secondRow,
+            rebuiltFirstRow,
+            rebuiltSecondRow,
+            reconcileRows: coordinator.ReconcileRows,
+            select: coordinator.Select,
+            hasSelection: static selection => selection.HasSelectedProcess,
+            getSelectedRow: static selection => selection.SelectedProcess,
+            getHeadline: static selection => selection.Headline,
+            getDetails: static selection => selection.Details,
+            expectedHeadlineFragment: "beta.exe",
+            expectedDetailsFragment: "Recent rate: 3.75 faults/s"
+        );
+    }
+
+    private static async Task AssertPidSelectionRestored<TRow, TSelectionState>(
+        TRow firstRow,
+        TRow secondRow,
+        TRow rebuiltFirstRow,
+        TRow rebuiltSecondRow,
+        Func<IReadOnlyList<TRow>, TSelectionState> reconcileRows,
+        Func<TRow, bool, TSelectionState> select,
+        Func<TSelectionState, bool> hasSelection,
+        Func<TSelectionState, TRow?> getSelectedRow,
+        Func<TSelectionState, string> getHeadline,
+        Func<TSelectionState, string> getDetails,
+        string expectedHeadlineFragment,
+        string expectedDetailsFragment
+    )
+        where TRow : class
+    {
+        var autoSelection = reconcileRows([firstRow, secondRow]);
+        var userSelection = select(secondRow, true);
+        var restored = reconcileRows([rebuiltSecondRow, rebuiltFirstRow]);
+
+        await Assert.That(hasSelection(autoSelection)).IsTrue();
+        await Assert.That(ReferenceEquals(getSelectedRow(autoSelection), firstRow)).IsTrue();
+        await Assert.That(getHeadline(userSelection)).Contains(expectedHeadlineFragment);
+        await Assert.That(hasSelection(restored)).IsTrue();
+        await Assert.That(ReferenceEquals(getSelectedRow(restored), rebuiltSecondRow)).IsTrue();
+        await Assert.That(getDetails(restored)).Contains(expectedDetailsFragment);
     }
 
     private static InterruptEventRowViewModel CreateInterruptEventRow(long sequenceId, string driver, byte cpuIndex)
