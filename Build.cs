@@ -35,7 +35,10 @@ int Test(string[] arguments)
 
 int RunApp(string[] arguments)
 {
-    var runArgs = new List<string> { Path.Combine("src", "SystemLatencyMonitor.App", "SystemLatencyMonitor.App.csproj") };
+    var runArgs = new List<string>
+    {
+        Path.Combine("src", "SystemLatencyMonitor.App", "SystemLatencyMonitor.App.csproj"),
+    };
     runArgs.AddRange(NormalizeRunArguments(arguments));
     return RunProject([.. runArgs]);
 }
@@ -116,7 +119,7 @@ int Clean()
 int Help()
 {
     Console.WriteLine(
-                @"Usage: dotnet run --file Build.cs -- <command> [args]
+        @"Usage: dotnet run --file Build.cs -- <command> [args]
 
 Commands:
     build [config]          Build the solution (default: Debug)
@@ -164,9 +167,14 @@ static string ResolveProject(string projectArgument, string repoRoot)
     var matches = ProjectFiles(repoRoot)
         .Where(path => string.Equals(Path.GetFileName(path), projectArgument, StringComparison.OrdinalIgnoreCase))
         .Concat(
-            ProjectFiles(repoRoot).Where(path =>
-                string.Equals(Path.GetFileNameWithoutExtension(path), projectArgument, StringComparison.OrdinalIgnoreCase)
-            )
+            ProjectFiles(repoRoot)
+                .Where(path =>
+                    string.Equals(
+                        Path.GetFileNameWithoutExtension(path),
+                        projectArgument,
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                )
         )
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .ToArray();
