@@ -7,6 +7,7 @@ public sealed class ProcessNameRegistry : IProcessNameRegistry
     private const string OverflowName = "process-overflow";
     private readonly object _gate = new();
     private readonly string[] _names = new string[Capacity + 1];
+    private readonly Dictionary<string, int> _nameToIndex = new(StringComparer.Ordinal);
     private int _count;
 
     public ProcessNameRegistry()
@@ -18,12 +19,10 @@ public sealed class ProcessNameRegistry : IProcessNameRegistry
     {
         lock (_gate)
         {
-            for (int index = 0; index < _count; index++)
+            var normalizedProcessName = new string(processName);
+            if (_nameToIndex.TryGetValue(normalizedProcessName, out var existingIndex))
             {
-                if (_names[index].AsSpan().SequenceEqual(processName))
-                {
-                    return index;
-                }
+                return existingIndex;
             }
 
             if (_count >= Capacity)
@@ -31,7 +30,8 @@ public sealed class ProcessNameRegistry : IProcessNameRegistry
                 return OverflowIndex;
             }
 
-            _names[_count] = new string(processName);
+            _names[_count] = normalizedProcessName;
+            _nameToIndex[normalizedProcessName] = _count;
             return _count++;
         }
     }

@@ -7,7 +7,7 @@ public sealed class DriverRegistry : IDriverRegistry
     private readonly object _gate = new();
     private readonly DriverInfo[] _drivers = new DriverInfo[MaxDrivers + 1];
     private readonly Dictionary<string, int> _fileNameToIndex = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, string> _metadataPool = new(StringComparer.Ordinal);
+    private readonly DriverInfoNormalizer _normalizer = new();
     private int _count;
 
     public DriverRegistry()
@@ -24,7 +24,7 @@ public sealed class DriverRegistry : IDriverRegistry
     {
         lock (_gate)
         {
-            var normalized = Normalize(driverInfo);
+            var normalized = _normalizer.Normalize(driverInfo);
 
             if (_fileNameToIndex.TryGetValue(normalized.FileName, out var existingIndex))
             {
@@ -63,42 +63,6 @@ public sealed class DriverRegistry : IDriverRegistry
 
             return index >= 0 && index < _count ? _drivers[index] : DriverInfo.Unknown;
         }
-    }
-
-    private DriverInfo Normalize(DriverInfo driverInfo)
-    {
-        var fileName = string.IsNullOrWhiteSpace(driverInfo.FileName)
-            ? ExtractFileName(driverInfo.FullPath)
-            : driverInfo.FileName;
-
-        if (string.IsNullOrWhiteSpace(fileName))
-        {
-            fileName = "unknown";
-        }
-
-        return driverInfo with
-        {
-            FileName = fileName,
-            CompanyName = DeduplicateMetadata(driverInfo.CompanyName),
-            ProductVersion = DeduplicateMetadata(driverInfo.ProductVersion),
-            FileDescription = DeduplicateMetadata(driverInfo.FileDescription),
-        };
-    }
-
-    private string DeduplicateMetadata(string value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return string.Empty;
-        }
-
-        if (_metadataPool.TryGetValue(value, out var existing))
-        {
-            return existing;
-        }
-
-        _metadataPool[value] = value;
-        return value;
     }
 
     private int MergeExisting(int index, DriverInfo incoming)
@@ -159,15 +123,4 @@ public sealed class DriverRegistry : IDriverRegistry
         !string.IsNullOrWhiteSpace(candidate) ? candidate
         : !string.IsNullOrWhiteSpace(fallback) ? fallback
         : fallbackOverride ?? string.Empty;
-
-    private static string ExtractFileName(string fullPath)
-    {
-        if (string.IsNullOrWhiteSpace(fullPath))
-        {
-            return string.Empty;
-        }
-
-        var lastSlash = fullPath.LastIndexOf('\\');
-        return lastSlash >= 0 ? fullPath[(lastSlash + 1)..] : fullPath;
-    }
 }

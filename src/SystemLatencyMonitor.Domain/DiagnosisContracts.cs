@@ -4,9 +4,7 @@ namespace SystemLatencyMonitor.Domain;
 
 public interface IDiagnosisEvaluator
 {
-    bool TryCreateLatencyDiagnosis(in InterruptLatencySample sample, out DiagnosisEntry entry);
-
-    bool TryCreateDpcDiagnosis(IReadOnlyList<DpcSample> samples, long timestampQpc, out DiagnosisEntry entry);
+    bool TryCreateDiagnosis(in DiagnosisInput input, out DiagnosisEntry entry);
 }
 
 public interface IDiagnosisMessageFormatter
