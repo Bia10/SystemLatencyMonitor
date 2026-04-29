@@ -26,7 +26,7 @@ src/
 - Windows 10 or 11 x64
 - .NET SDK 10.0.203 or newer 10.0 patch SDK
 - Administrator privileges when running the desktop app
-- Visual Studio Build Tools with the C++ toolchain when using `--aot` publish
+- Visual Studio Build Tools with the C++ toolchain when using NativeAOT publish
 
 ### Setup
 
@@ -43,13 +43,13 @@ dotnet run --file Build.cs -- build Release
 ### Run
 
 ```shell
-dotnet run --project src/SystemLatencyMonitor.App/SystemLatencyMonitor.App.csproj -c Release
+dotnet run --file Build.cs -- project SystemLatencyMonitor.App.csproj -c Release
 ```
 
 ### Test
 
 ```shell
-dotnet run --file test.cs -- -c Release
+dotnet run --file Build.cs -- test -c Release
 ```
 
 ### Publish
@@ -61,7 +61,7 @@ dotnet run --file Build.cs -- publish win-x64 Release
 Optional Native AOT publish:
 
 ```shell
-dotnet run --file publish-aot.cs -- --aot win-x64 Release
+dotnet run --file Build.cs -- publishAOT win-x64 Release
 ```
 
 ## Solution Structure

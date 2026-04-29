@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
 var repoRoot = RepoRoot();
-var command = args.FirstOrDefault() ?? "help";
+var command = (args.FirstOrDefault() ?? "help").ToLowerInvariant();
 var commandArgs = args.Skip(1).ToArray();
 
 return command switch
@@ -10,7 +10,9 @@ return command switch
     "build" => Build(commandArgs),
     "test" => Test(commandArgs),
     "run" => RunApp(commandArgs),
+    "project" => RunProject(commandArgs),
     "publish" => Publish(commandArgs),
+    "publishaot" => PublishAot(commandArgs),
     "bench" => Bench(commandArgs),
     "format" => Format(commandArgs),
     "clean" => Clean(),
@@ -20,7 +22,7 @@ return command switch
 
 int Build(string[] arguments)
 {
-    var configuration = arguments.FirstOrDefault() ?? "Debug";
+    var configuration = ResolveConfiguration(arguments, "Debug");
     Run("dotnet", ["build", "SystemLatencyMonitor.slnx", "-c", configuration], repoRoot);
     return 0;
 }
@@ -33,23 +35,21 @@ int Test(string[] arguments)
 
 int RunApp(string[] arguments)
 {
-    var configuration = arguments.FirstOrDefault() ?? "Debug";
-    var appArgs = arguments.Skip(1).ToArray();
-    var runArgs = new List<string>
-    {
-        "run",
-        "--project",
-        Path.Combine("src", "SystemLatencyMonitor.App", "SystemLatencyMonitor.App.csproj"),
-        "-c",
-        configuration,
-    };
+    var runArgs = new List<string> { Path.Combine("src", "SystemLatencyMonitor.App", "SystemLatencyMonitor.App.csproj") };
+    runArgs.AddRange(NormalizeRunArguments(arguments));
+    return RunProject([.. runArgs]);
+}
 
-    if (appArgs.Length > 0)
+int RunProject(string[] arguments)
+{
+    if (arguments.Length == 0)
     {
-        runArgs.Add("--");
-        runArgs.AddRange(appArgs);
+        throw new InvalidOperationException("Specify a project path or project file name.");
     }
 
+    var projectPath = ResolveProject(arguments[0], repoRoot);
+    var runArgs = new List<string> { "run", "--project", projectPath };
+    runArgs.AddRange(arguments.Skip(1));
     Run("dotnet", runArgs, repoRoot);
     return 0;
 }
@@ -57,6 +57,12 @@ int RunApp(string[] arguments)
 int Publish(string[] arguments)
 {
     Run("dotnet", ["run", "--file", "publish-aot.cs", "--", .. arguments], repoRoot);
+    return 0;
+}
+
+int PublishAot(string[] arguments)
+{
+    Run("dotnet", ["run", "--file", "publish-aot.cs", "--", "--aot", .. arguments], repoRoot);
     return 0;
 }
 
@@ -110,19 +116,19 @@ int Clean()
 int Help()
 {
     Console.WriteLine(
-        """
-        Usage: dotnet run --file Build.cs -- <command> [args]
+                @"Usage: dotnet run --file Build.cs -- <command> [args]
 
-        Commands:
-          build [config]          Build the solution (default: Debug)
-          test [args]             Run the test helper script with forwarded args
-          run [config] [-- args]  Run the desktop app (default: Debug)
-          publish [args]          Publish the app (pass --aot to opt into Native AOT)
-          bench [args]            Run BenchmarkDotNet benchmarks
-          format [check]          Run CSharpier plus dotnet format style/analyzers
-          clean                   Delete artifacts and publish output, then clean the solution
-          help                    Show this command list
-        """
+Commands:
+    build [config]          Build the solution (default: Debug)
+    test [args]             Run the test helper script with forwarded args
+    run [config] [-- args]  Run the desktop app (default: Debug)
+    project <csproj> [args] Run any project by path or project file name
+    publish [args]          Publish the app
+    publishAOT [args]       Publish the app with Native AOT enabled
+    bench [args]            Run BenchmarkDotNet benchmarks
+    format [check]          Run CSharpier plus dotnet format style/analyzers
+    clean                   Delete artifacts and publish output, then clean the solution
+    help                    Show this command list"
     );
     return 0;
 }
@@ -143,6 +149,65 @@ static IEnumerable<string> ProjectFiles(string repoRoot) =>
         .EnumerateFiles(repoRoot, "*.csproj", SearchOption.AllDirectories)
         .Where(static path => !path.Contains("\\bin\\", StringComparison.OrdinalIgnoreCase))
         .Where(static path => !path.Contains("\\obj\\", StringComparison.OrdinalIgnoreCase));
+
+static string ResolveProject(string projectArgument, string repoRoot)
+{
+    var directPath = Path.IsPathRooted(projectArgument)
+        ? projectArgument
+        : Path.GetFullPath(Path.Combine(repoRoot, projectArgument));
+
+    if (File.Exists(directPath))
+    {
+        return directPath;
+    }
+
+    var matches = ProjectFiles(repoRoot)
+        .Where(path => string.Equals(Path.GetFileName(path), projectArgument, StringComparison.OrdinalIgnoreCase))
+        .Concat(
+            ProjectFiles(repoRoot).Where(path =>
+                string.Equals(Path.GetFileNameWithoutExtension(path), projectArgument, StringComparison.OrdinalIgnoreCase)
+            )
+        )
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToArray();
+
+    return matches.Length switch
+    {
+        1 => matches[0],
+        0 => throw new FileNotFoundException($"Could not find project '{projectArgument}'."),
+        _ => throw new InvalidOperationException(
+            $"Project '{projectArgument}' is ambiguous: {string.Join(", ", matches.Select(Path.GetFileName))}"
+        ),
+    };
+}
+
+static string ResolveConfiguration(string[] arguments, string defaultConfiguration)
+{
+    for (var index = 0; index < arguments.Length; index++)
+    {
+        if ((arguments[index] == "-c" || arguments[index] == "--configuration") && index + 1 < arguments.Length)
+        {
+            return arguments[index + 1];
+        }
+    }
+
+    return arguments.FirstOrDefault(static argument => !argument.StartsWith('-')) ?? defaultConfiguration;
+}
+
+static IEnumerable<string> NormalizeRunArguments(string[] arguments)
+{
+    if (arguments.Length == 0)
+    {
+        return ["-c", "Debug"];
+    }
+
+    if (arguments[0].StartsWith('-') || arguments[0] == "--")
+    {
+        return arguments;
+    }
+
+    return ["-c", arguments[0], .. arguments.Skip(1)];
+}
 
 static string[] BuildFormatArgs(string command, string projectPath, bool verify)
 {
