@@ -27,5 +27,10 @@ internal static class AsyncDisposeTimeout
             );
             return false;
         }
+        catch (Exception ex)
+        {
+            resolvedLogger.ZLogError(ex, $"Disposing {operationName} failed. Allowing process exit to continue.");
+            return false;
+        }
     }
 }

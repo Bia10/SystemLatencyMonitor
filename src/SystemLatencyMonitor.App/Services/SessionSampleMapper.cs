@@ -29,12 +29,12 @@ internal static class SessionSampleMapper
         );
     }
 
-    public static PooledReadOnlyList<SessionProcessHardFaultSample> MapHardFaults(
+    public static SessionProcessHardFaultSample[] MapHardFaults(
         IReadOnlyList<ProcessHardFaultSample> samples,
         IProcessNameRegistry processRegistry
     )
     {
-        var mapped = new PooledReadOnlyList<SessionProcessHardFaultSample>(samples.Count);
+        var mapped = new SessionProcessHardFaultSample[samples.Count];
         for (var index = 0; index < samples.Count; index++)
         {
             var sample = samples[index];
@@ -59,12 +59,12 @@ internal static class SessionSampleMapper
         return mapped;
     }
 
-    public static PooledReadOnlyList<SessionProcessSoftFaultSample> MapSoftFaults(
+    public static SessionProcessSoftFaultSample[] MapSoftFaults(
         IReadOnlyList<ProcessSoftFaultSample> samples,
         IProcessNameRegistry processRegistry
     )
     {
-        var mapped = new PooledReadOnlyList<SessionProcessSoftFaultSample>(samples.Count);
+        var mapped = new SessionProcessSoftFaultSample[samples.Count];
         for (var index = 0; index < samples.Count; index++)
         {
             var sample = samples[index];

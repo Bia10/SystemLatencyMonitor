@@ -9,12 +9,12 @@ internal sealed class LatencySessionController : IAsyncDisposable
 {
     private readonly ILatencySessionRuntime _runtime;
     private readonly IDiagnosisMonitor _diagnosisMonitor;
-    private readonly ILogger<LatencySessionService> _logger;
+    private readonly ILogger<LatencySessionController> _logger;
 
     public LatencySessionController(
         ILatencySessionRuntime runtime,
         IDiagnosisMonitor diagnosisMonitor,
-        ILogger<LatencySessionService> logger
+        ILogger<LatencySessionController> logger
     )
     {
         _runtime = runtime;

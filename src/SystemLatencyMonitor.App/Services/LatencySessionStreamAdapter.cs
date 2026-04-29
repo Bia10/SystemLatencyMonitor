@@ -88,14 +88,12 @@ internal sealed class LatencySessionStreamAdapter : IDisposable
 
     private void OnHardFaults(IReadOnlyList<ProcessHardFaultSample> samples)
     {
-        using var mapped = SessionSampleMapper.MapHardFaults(samples, _processRegistry);
-        _sessionHardFaults.OnNext(mapped);
+        _sessionHardFaults.OnNext(SessionSampleMapper.MapHardFaults(samples, _processRegistry));
     }
 
     private void OnSoftFaults(IReadOnlyList<ProcessSoftFaultSample> samples)
     {
-        using var mapped = SessionSampleMapper.MapSoftFaults(samples, _processRegistry);
-        _sessionSoftFaults.OnNext(mapped);
+        _sessionSoftFaults.OnNext(SessionSampleMapper.MapSoftFaults(samples, _processRegistry));
     }
 
     private void OnDiagnosis(DiagnosisEntry diagnosis)

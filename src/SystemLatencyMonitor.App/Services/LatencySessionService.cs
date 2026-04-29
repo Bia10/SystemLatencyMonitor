@@ -17,11 +17,15 @@ internal sealed class LatencySessionService : ILatencySessionService
         IDiagnosisMessageFormatter diagnosisFormatter,
         IDriverRegistry driverRegistry,
         IProcessNameRegistry processRegistry,
-        ILogger<LatencySessionService>? logger = null
+        ILoggerFactory? loggerFactory = null
     )
     {
-        var serviceLogger = logger ?? NullLogger<LatencySessionService>.Instance;
-        _controller = new LatencySessionController(runtime, diagnosisMonitor, serviceLogger);
+        loggerFactory ??= NullLoggerFactory.Instance;
+        _controller = new LatencySessionController(
+            runtime,
+            diagnosisMonitor,
+            loggerFactory.CreateLogger<LatencySessionController>()
+        );
         _streamAdapter = new LatencySessionStreamAdapter(
             runtime,
             diagnosisMonitor,

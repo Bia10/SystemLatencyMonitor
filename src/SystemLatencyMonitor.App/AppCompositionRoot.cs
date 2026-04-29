@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using R3;
 using SystemLatencyMonitor.Analysis.Aggregators;
 using SystemLatencyMonitor.Analysis.Diagnosis;
 using SystemLatencyMonitor.Analysis.Diagnosis.Rules;
@@ -60,7 +61,7 @@ internal static class AppCompositionRoot
             new HighDpcDurationRule(diagnosisThresholds),
         ];
         var diagnosisEvaluator = new DiagnosisEvaluator(diagnosisRules);
-        var diagnosisFormatter = new DiagnosisMessageFormatter(driverRegistry, diagnosisThresholds);
+        var diagnosisFormatter = new DiagnosisMessageFormatter(driverRegistry);
         var runtime = new LiveLatencySessionRuntime(
             etwSession,
             processSnapshotCollector,
@@ -72,7 +73,19 @@ internal static class AppCompositionRoot
             softFaultAggregator,
             new NoGcSessionMemoryPolicy()
         );
-        var diagnosisMonitor = new DiagnosisMonitor(diagnosisEvaluator, runtime.InterruptLatency, runtime.DpcSamples);
+        var diagnosisStream = Observable.Merge(
+            DiagnosisStreams.From(
+                diagnosisEvaluator,
+                runtime.InterruptLatency,
+                static sample => DiagnosisInput.ForLatency(sample)
+            ),
+            DiagnosisStreams.From(
+                diagnosisEvaluator,
+                runtime.DpcSamples,
+                static samples => DiagnosisInput.ForDpc(samples)
+            )
+        );
+        var diagnosisMonitor = new DiagnosisMonitor(diagnosisStream);
 
         var sessionService = new LatencySessionService(
             runtime,
@@ -80,7 +93,7 @@ internal static class AppCompositionRoot
             diagnosisFormatter,
             driverRegistry,
             processRegistry,
-            loggerFactory.CreateLogger<LatencySessionService>()
+            loggerFactory
         );
 
         var driverTableVm = new DriverTableViewModel(
