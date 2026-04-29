@@ -23,5 +23,3 @@ Thumbs.db
 
 # Local overrides
 Properties/launchSettings.local.json
-tasks/Scaffold_AppSolution_AgentGuide.md
-tasks/todo.md
