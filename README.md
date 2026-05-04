@@ -5,7 +5,9 @@
 [![Build Status](https://github.com/Bia10/SystemLatencyMonitor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Bia10/SystemLatencyMonitor/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/Bia10/SystemLatencyMonitor)](https://github.com/Bia10/SystemLatencyMonitor/blob/main/LICENSE)
 
-SystemLatencyMonitor is a Windows desktop ETW monitor for DPC, ISR, CPU interrupt, driver, and hard-fault latency analysis. It captures kernel telemetry, aggregates it in-process, and presents live diagnostics through an Avalonia UI.
+SystemLatencyMonitor is a Windows desktop ETW monitor for investigating interrupt and memory-pressure problems that show up as audio dropouts, frame pacing issues, stutter, or short system stalls. It captures kernel ETW telemetry, resolves driver metadata, aggregates event streams in-process, and presents the results through a live Avalonia dashboard.
+
+The app focuses on the parts of Windows latency that are usually buried in tracing tools: ISR and DPC execution time, per-driver interrupt cost, CPU-level activity, reported hard faults, soft-fault counts, and a rolling diagnosis summary built from the current session.
 
 ## Architecture
 
@@ -18,6 +20,23 @@ src/
 |- SystemLatencyMonitor.UI         Avalonia view models and views
 `- SystemLatencyMonitor.App        Desktop entry point and composition root
 ```
+
+## What It Shows
+
+- ISR-derived latency trend with current, rolling-window peak, and session peak values.
+- Per-driver DPC and ISR tables with totals, peaks, event counts, bucketed duration ranges, image range, image size, company, version, and full path metadata.
+- Per-core live interrupt charts so spikes can be correlated to individual CPUs instead of only session-wide summaries.
+- Process hard-fault and soft-fault views, including rates, stall impact, memory counters, and the most recent backing file for sampled hard faults.
+- Rolling diagnosis output that raises warnings and critical states for elevated latency and long DPC durations.
+- Configurable UI refresh cadence so the dashboard can trade lower display latency for lower UI overhead.
+
+## Timing And Accuracy
+
+SystemLatencyMonitor reads raw kernel ETW events and keeps their timestamps in the same high-resolution timing domain reported by the trace session. That makes the underlying event durations suitable for microsecond-scale analysis, but the on-screen dashboard is intentionally not a zero-latency view of those events.
+
+Current values reach the UI after capture, aggregation, dispatch onto the UI thread, and the next render update. Per-event streams are coalesced to the selected UI refresh rate, so the visible dashboard inherently trails the newest raw event by roughly one UI frame plus normal processing overhead. Aggregated driver and fault summaries are also windowed on a 250 ms live aggregation interval, and process snapshots are sampled on a 250 ms interval, so those panels are designed for trend analysis rather than exact event-by-event replay.
+
+The latency chart is also an ISR-derived latency proxy, not a full end-to-end measurement of device-to-application latency. It is best used to spot interrupt-service spikes and sustained degradation, then correlate those spikes with the driver, CPU, and fault panels rather than treat the UI as a hard real-time instrument.
 
 ## Getting Started
 
