@@ -18,8 +18,33 @@ env:
   DOTNET_NOLOGO: true
 
 jobs:
+  format:
+    name: Format Check
+    runs-on: windows-latest
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@f808768d1510423e83855289c910610ca9b43176
+        with:
+          egress-policy: audit
+
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7
+        with:
+          global-json-file: global.json
+
+      - name: Restore dotnet tools
+        run: dotnet tool restore
+
+      - name: Format check
+        run: dotnet run --file Build.cs -- format check
+
   build-and-test:
     name: Build and Test
+    needs: format
     runs-on: windows-latest
 
     steps:
@@ -157,6 +182,7 @@ jobs:
           --no-restore
           --output ${{ github.workspace }}/publish_output
           -p:Version=${{ needs.release.outputs.version }}
+          -p:InformationalVersion=${{ needs.release.outputs.version }}+${{ github.sha }}
 
       - name: Archive published output
         uses: thedoctor0/zip-release@b57d897cb5d60cb78b51a507f63fa184cfe35554
@@ -164,6 +190,14 @@ jobs:
           type: zip
           filename: SystemLatencyMonitor-${{ needs.release.outputs.version }}-win-x64.zip
           path: ${{ github.workspace }}/publish_output
+
+      - name: Upload published artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: SystemLatencyMonitor-${{ needs.release.outputs.version }}-win-x64
+          if-no-files-found: error
+          retention-days: 30
+          path: SystemLatencyMonitor-${{ needs.release.outputs.version }}-win-x64.zip
 
       - name: Upload published asset to release
         uses: softprops/action-gh-release@b4309332981a82ec1c5618f44dd2e27cc8bfbfda
