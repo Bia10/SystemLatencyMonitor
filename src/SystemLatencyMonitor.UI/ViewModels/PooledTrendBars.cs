@@ -1,14 +1,18 @@
 using System.Buffers;
+using System.Runtime.CompilerServices;
 
 namespace SystemLatencyMonitor.UI.ViewModels;
 
 internal sealed class PooledTrendBars : IReadOnlyList<TrendBarViewModel>, IDisposable
 {
+    private readonly ArrayPool<TrendBarViewModel> _pool;
     private readonly TrendBarViewModel[] _buffer;
+    private bool _disposed;
 
-    public PooledTrendBars(int count)
+    public PooledTrendBars(int count, ArrayPool<TrendBarViewModel>? pool = null)
     {
-        _buffer = ArrayPool<TrendBarViewModel>.Shared.Rent(count);
+        _pool = pool ?? ArrayPool<TrendBarViewModel>.Shared;
+        _buffer = count == 0 ? [] : _pool.Rent(count);
         Count = count;
     }
 
@@ -26,7 +30,16 @@ internal sealed class PooledTrendBars : IReadOnlyList<TrendBarViewModel>, IDispo
 
     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => new Enumerator(_buffer, Count);
 
-    public void Dispose() => ArrayPool<TrendBarViewModel>.Shared.Return(_buffer);
+    public void Dispose()
+    {
+        if (_disposed || _buffer.Length == 0)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _pool.Return(_buffer, clearArray: RuntimeHelpers.IsReferenceOrContainsReferences<TrendBarViewModel>());
+    }
 
     public struct Enumerator : IEnumerator<TrendBarViewModel>
     {

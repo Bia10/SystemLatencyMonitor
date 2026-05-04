@@ -9,6 +9,7 @@ internal sealed class RefreshRateSubscriptionCoordinator : IDisposable
     private readonly Action? _onRefreshRateChanged;
     private readonly IDisposable _refreshSettingsSubscription;
     private IDisposable? _subscription;
+    private bool _disposed;
 
     public RefreshRateSubscriptionCoordinator(
         UiRefreshSettings settings,
@@ -29,19 +30,36 @@ internal sealed class RefreshRateSubscriptionCoordinator : IDisposable
 
     private void HandleRefreshRateChange()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         _onRefreshRateChanged?.Invoke();
         Rebind();
     }
 
     private void Rebind()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         _subscription?.Dispose();
         _subscription = _bindSubscription(_settings.FrameInterval);
     }
 
     public void Dispose()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
         _refreshSettingsSubscription.Dispose();
         _subscription?.Dispose();
+        _subscription = null;
     }
 }
