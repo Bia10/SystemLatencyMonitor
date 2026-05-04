@@ -5,7 +5,7 @@
              x:Class="SystemLatencyMonitor.UI.Views.CpuPanelView"
              x:DataType="vm:CpuPanelViewModel">
 
-    <Grid RowDefinitions="Auto,1.1*,1.5*,Auto,Auto,1.1*" RowSpacing="8">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8">
         <TextBlock Grid.Row="0"
                    Margin="0,8,0,0"
                    FontSize="16"
@@ -13,7 +13,8 @@
                    Foreground="#E6EDF3"
                    Text="Per-core live graphs" />
 
-        <Grid Grid.Row="1">
+                <Grid Grid.Row="1"
+              MaxHeight="300">
             <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                           VerticalScrollBarVisibility="Auto">
                 <ItemsControl ItemsSource="{Binding CoreCharts}"
@@ -44,16 +45,16 @@
                                                    Text="{Binding Index, StringFormat='CPU {0}'}" />
                                         <TextBlock Grid.Column="1"
                                                    Foreground="#7D91A5"
-                                                                                                     Text="{Binding CurrentWindowText}" />
+                                                   Text="{Binding CurrentWindowText}" />
                                     </Grid>
                                     <Grid Grid.Row="1"
                                           ColumnDefinitions="*,*"
                                           ColumnSpacing="8">
                                         <TextBlock Foreground="#7D91A5"
-                                                                                                     Text="{Binding PeakWindowText}" />
+                                                   Text="{Binding PeakWindowText}" />
                                         <TextBlock Grid.Column="1"
                                                    Foreground="#7D91A5"
-                                                                                                     Text="{Binding SessionTotalText}" />
+                                                   Text="{Binding SessionTotalText}" />
                                     </Grid>
                                     <Border Grid.Row="2"
                                             MinHeight="70"
@@ -86,73 +87,128 @@
             </Border>
         </Grid>
 
-        <DataGrid Grid.Row="2"
-                  ItemsSource="{Binding CpuRows}"
-                  SelectedItem="{Binding SelectedCpu, Mode=TwoWay}"
-                  SelectionMode="Single"
-                  IsReadOnly="True"
-                  AutoGenerateColumns="False"
-                  BorderBrush="#243040"
-                  BorderThickness="1"
-                  CanUserReorderColumns="True"
-                  CanUserResizeColumns="True"
-                  GridLinesVisibility="Horizontal">
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="CPU" Binding="{Binding Index}" Width="*" />
-                <DataGridTextColumn Header="Interrupt time session (ms)" Binding="{Binding TotalInterruptMs}" Width="*" />
-                <DataGridTextColumn Header="ISR count session" Binding="{Binding IsrCount}" Width="*" />
-                <DataGridTextColumn Header="Highest ISR session (ms)" Binding="{Binding HighestIsrMs}" Width="*" />
-                <DataGridTextColumn Header="DPC count session" Binding="{Binding DpcCount}" Width="*" />
-                <DataGridTextColumn Header="Highest DPC session (ms)" Binding="{Binding HighestDpcMs}" Width="*" />
-                <DataGridTextColumn Header="Top driver" Binding="{Binding TopDriver}" Width="2*" />
-            </DataGrid.Columns>
-        </DataGrid>
+        <Grid Grid.Row="2"
+              x:Name="CpuSelectionContentGrid"
+              RowDefinitions="*,Auto"
+              RowSpacing="8">
+            <Grid>
+                <Border Classes="table-surface"
+                        IsVisible="{Binding !ShowEmptyState}">
+                    <ScrollViewer Classes="table-scroll">
+                        <Grid RowDefinitions="Auto,*">
+                            <Border Classes="table-header">
+                                <Grid ColumnDefinitions="72*,176*,136*,176*,136*,176*,240*">
+                                    <TextBlock Classes="table-header-cell" Text="CPU" />
+                                    <TextBlock Grid.Column="1" Classes="table-header-cell" Text="Interrupt time session (ms)" />
+                                    <TextBlock Grid.Column="2" Classes="table-header-cell" Text="ISR count session" />
+                                    <TextBlock Grid.Column="3" Classes="table-header-cell" Text="Highest ISR session (ms)" />
+                                    <TextBlock Grid.Column="4" Classes="table-header-cell" Text="DPC count session" />
+                                    <TextBlock Grid.Column="5" Classes="table-header-cell" Text="Highest DPC session (ms)" />
+                                    <TextBlock Grid.Column="6" Classes="table-header-cell" Text="Top driver" />
+                                </Grid>
+                            </Border>
 
-        <Border Grid.Row="2"
-                Background="#0D1520"
-                BorderBrush="#243040"
-                BorderThickness="1"
-                CornerRadius="8"
-                Padding="16"
-                IsVisible="{Binding ShowEmptyState}">
-            <TextBlock Foreground="#9FB0C0"
-                       TextWrapping="Wrap"
-                       Text="{Binding EmptyStateText}" />
+                            <ListBox Grid.Row="1"
+                                     Classes="table-list"
+                                     ItemsSource="{Binding CpuRows}"
+                                     SelectedItem="{Binding SelectedCpu, Mode=TwoWay}"
+                                     SelectionMode="Single"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:CpuRowViewModel">
+                                        <Grid ColumnDefinitions="72*,176*,136*,176*,136*,176*,240*">
+                                            <TextBlock Classes="table-cell" Text="{Binding Index}" />
+                                            <TextBlock Grid.Column="1" Classes="table-cell" Text="{Binding TotalInterruptMs}" />
+                                            <TextBlock Grid.Column="2" Classes="table-cell" Text="{Binding IsrCount}" />
+                                            <TextBlock Grid.Column="3" Classes="table-cell" Text="{Binding HighestIsrMs}" />
+                                            <TextBlock Grid.Column="4" Classes="table-cell" Text="{Binding DpcCount}" />
+                                            <TextBlock Grid.Column="5" Classes="table-cell" Text="{Binding HighestDpcMs}" />
+                                            <TextBlock Grid.Column="6" Classes="table-cell" Text="{Binding TopDriver}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </ScrollViewer>
+                </Border>
+
+                <Border Background="#0D1520"
+                        BorderBrush="#243040"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="16"
+                        IsVisible="{Binding ShowEmptyState}">
+                    <TextBlock Foreground="#9FB0C0"
+                               TextWrapping="Wrap"
+                               Text="{Binding EmptyStateText}" />
+                </Border>
+            </Grid>
+
+            <Border Grid.Row="1"
+                    x:Name="SelectedCpuSummaryPanel"
+                    Padding="12"
+                    CornerRadius="8"
+                    Background="#111927"
+                    BorderBrush="#243040"
+                    BorderThickness="1"
+                    IsVisible="{Binding HasSelection}">
+                <StackPanel Spacing="8">
+                    <TextBlock FontSize="14"
+                               FontWeight="SemiBold"
+                               Foreground="#E6EDF3"
+                               Text="Selected CPU breakdown" />
+                    <TextBlock Foreground="#7D91A5"
+                               TextWrapping="Wrap"
+                               Text="{Binding SelectedCpuHeadline}" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="3"
+                Margin="0,4,0,0"
+                MaxHeight="260"
+                Classes="table-surface"
+                IsVisible="{Binding HasSelection}">
+            <ScrollViewer Classes="table-scroll">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Classes="table-header">
+                        <Grid ColumnDefinitions="250*,100*,100*,120*,120*,120*,140*,160*">
+                            <TextBlock Classes="table-header-cell" Text="Driver" />
+                            <TextBlock Grid.Column="1" Classes="table-header-cell" Text="ISR count" />
+                            <TextBlock Grid.Column="2" Classes="table-header-cell" Text="DPC count" />
+                            <TextBlock Grid.Column="3" Classes="table-header-cell" Text="ISR time (ms)" />
+                            <TextBlock Grid.Column="4" Classes="table-header-cell" Text="DPC time (ms)" />
+                            <TextBlock Grid.Column="5" Classes="table-header-cell" Text="Total time (ms)" />
+                            <TextBlock Grid.Column="6" Classes="table-header-cell" Text="Peak event (us)" />
+                            <TextBlock Grid.Column="7" Classes="table-header-cell" Text="Share of CPU %" />
+                        </Grid>
+                    </Border>
+
+                    <ScrollViewer Grid.Row="1"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding SelectedCpu.DriverContributions}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:CpuDriverRowViewModel">
+                                    <Border Classes="table-row">
+                                        <Grid ColumnDefinitions="250*,100*,100*,120*,120*,120*,140*,160*">
+                                            <TextBlock Classes="table-cell" Text="{Binding Driver}" />
+                                            <TextBlock Grid.Column="1" Classes="table-cell" Text="{Binding IsrCount}" />
+                                            <TextBlock Grid.Column="2" Classes="table-cell" Text="{Binding DpcCount}" />
+                                            <TextBlock Grid.Column="3" Classes="table-cell" Text="{Binding IsrMs}" />
+                                            <TextBlock Grid.Column="4" Classes="table-cell" Text="{Binding DpcMs}" />
+                                            <TextBlock Grid.Column="5" Classes="table-cell" Text="{Binding TotalMs}" />
+                                            <TextBlock Grid.Column="6" Classes="table-cell" Text="{Binding PeakUs}" />
+                                            <TextBlock Grid.Column="7" Classes="table-cell" Text="{Binding SharePercent}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </ScrollViewer>
         </Border>
-
-        <TextBlock Grid.Row="3"
-                   Margin="0,12,0,0"
-                   FontSize="14"
-                   FontWeight="SemiBold"
-                   Foreground="#E6EDF3"
-                   Text="Selected CPU breakdown" />
-
-        <TextBlock Grid.Row="4"
-                   Foreground="#7D91A5"
-                   TextWrapping="Wrap"
-                   Text="{Binding SelectedCpuHeadline}" />
-
-        <DataGrid Grid.Row="5"
-                  Margin="0,4,0,0"
-                  ItemsSource="{Binding SelectedCpu.DriverContributions}"
-                  IsVisible="{Binding HasSelection}"
-                  IsReadOnly="True"
-                  AutoGenerateColumns="False"
-                  BorderBrush="#243040"
-                  BorderThickness="1"
-                  CanUserReorderColumns="True"
-                  CanUserResizeColumns="True"
-                  GridLinesVisibility="Horizontal">
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="Driver" Binding="{Binding Driver}" Width="2*" />
-                <DataGridTextColumn Header="ISR count" Binding="{Binding IsrCount}" Width="*" />
-                <DataGridTextColumn Header="DPC count" Binding="{Binding DpcCount}" Width="*" />
-                <DataGridTextColumn Header="ISR time (ms)" Binding="{Binding IsrMs}" Width="*" />
-                <DataGridTextColumn Header="DPC time (ms)" Binding="{Binding DpcMs}" Width="*" />
-                <DataGridTextColumn Header="Total time (ms)" Binding="{Binding TotalMs}" Width="*" />
-                <DataGridTextColumn Header="Peak event (us)" Binding="{Binding PeakUs}" Width="*" />
-                <DataGridTextColumn Header="Share of CPU %" Binding="{Binding SharePercent}" Width="*" />
-            </DataGrid.Columns>
-        </DataGrid>
     </Grid>
 </UserControl>

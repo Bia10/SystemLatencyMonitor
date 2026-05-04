@@ -6,44 +6,75 @@
 
     <TabControl Margin="0,8,0,0"
                 SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
-        <TabItem Header="Hard faults">
-            <Grid Margin="0,12,0,0"
-                  RowDefinitions="Auto,*,Auto"
-                  RowSpacing="8">
+                <TabItem Header="Hard faults">
+                        <Grid Margin="0,12,0,0"
+                                    RowDefinitions="Auto,*"
+                                    RowSpacing="8">
                 <TextBlock Foreground="#7D91A5"
                            TextWrapping="Wrap"
                            Text="Per-process hard-fault attribution. Session stall is cumulative hard-fault wait time for the row; recent faults/s rolls across the latest few aggregation windows while latest active-window overhead stays pinned until newer hard-fault activity arrives. Resolver misses fall back to System instead of a processless bucket." />
 
-                <Grid Grid.Row="1">
-                    <DataGrid ItemsSource="{Binding HardFaults.ProcessRows}"
-                              SelectedItem="{Binding HardFaults.SelectedProcess, Mode=TwoWay}"
-                              SelectionMode="Single"
-                              IsReadOnly="True"
-                              AutoGenerateColumns="False"
-                              BorderBrush="#243040"
-                              BorderThickness="1"
-                              CanUserReorderColumns="True"
-                              CanUserResizeColumns="True"
-                              GridLinesVisibility="Horizontal"
-                              MinHeight="180">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Process" Binding="{Binding FileName}" Width="2*" />
-                            <DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="*" />
-                            <DataGridTextColumn Header="Faults" Binding="{Binding SessionHardFaultCountText}" Width="0.8*" />
-                            <DataGridTextColumn Header="Recent/s" Binding="{Binding RecentFaultsPerSecondText}" Width="0.9*" />
-                            <DataGridTextColumn Header="Session stall ms" Binding="{Binding SessionTotalStallMsText}" Width="1.2*" />
-                            <DataGridTextColumn Header="Avg ms" Binding="{Binding AverageStallMsText}" Width="0.9*" />
-                            <DataGridTextColumn Header="Peak ms" Binding="{Binding PeakStallMsText}" Width="0.9*" />
-                            <DataGridTextColumn Header="Read total (MB)" Binding="{Binding SessionReadMbText}" Width="*" />
-                            <DataGridTextColumn Header="Latest share %" Binding="{Binding CurrentStallSharePercentText}" Width="*" />
-                            <DataGridTextColumn Header="Latest overhead %" Binding="{Binding CurrentOverheadPercentText}" Width="*" />
-                            <DataGridTextColumn Header="Session overhead %" Binding="{Binding SessionOverheadPercentText}" Width="*" />
-                            <DataGridTextColumn Header="Working set (MB)" Binding="{Binding WorkingSetMbText}" Width="*" />
-                            <DataGridTextColumn Header="Private (MB)" Binding="{Binding PrivateMbText}" Width="*" />
-                            <DataGridTextColumn Header="Pagefile (MB)" Binding="{Binding PagefileMbText}" Width="*" />
-                            <DataGridTextColumn Header="Latest file" Binding="{Binding LatestFileNameText}" Width="2.4*" />
-                        </DataGrid.Columns>
-                    </DataGrid>
+                                <Grid Grid.Row="1"
+                                            x:Name="HardFaultContentGrid"
+                                            RowDefinitions="*,Auto"
+                                            RowSpacing="8">
+                    <Border Classes="table-surface"
+                            IsVisible="{Binding !HardFaults.ShowEmptyState}"
+                            MinHeight="180">
+                        <ScrollViewer Classes="table-scroll">
+                                <Grid RowDefinitions="Auto,*">
+                                <Border Classes="table-header">
+                                    <Grid ColumnDefinitions="190*,80*,80*,90*,120*,90*,90*,110*,110*,120*,120*,120*,120*,120*,290*">
+                                        <TextBlock Classes="table-header-cell" Text="Process" />
+                                        <TextBlock Grid.Column="1" Classes="table-header-cell" Text="PID" />
+                                        <TextBlock Grid.Column="2" Classes="table-header-cell" Text="Faults" />
+                                        <TextBlock Grid.Column="3" Classes="table-header-cell" Text="Recent/s" />
+                                        <TextBlock Grid.Column="4" Classes="table-header-cell" Text="Session stall ms" />
+                                        <TextBlock Grid.Column="5" Classes="table-header-cell" Text="Avg ms" />
+                                        <TextBlock Grid.Column="6" Classes="table-header-cell" Text="Peak ms" />
+                                        <TextBlock Grid.Column="7" Classes="table-header-cell" Text="Read total (MB)" />
+                                        <TextBlock Grid.Column="8" Classes="table-header-cell" Text="Latest share %" />
+                                        <TextBlock Grid.Column="9" Classes="table-header-cell" Text="Latest overhead %" />
+                                        <TextBlock Grid.Column="10" Classes="table-header-cell" Text="Session overhead %" />
+                                        <TextBlock Grid.Column="11" Classes="table-header-cell" Text="Working set (MB)" />
+                                        <TextBlock Grid.Column="12" Classes="table-header-cell" Text="Private (MB)" />
+                                        <TextBlock Grid.Column="13" Classes="table-header-cell" Text="Pagefile (MB)" />
+                                        <TextBlock Grid.Column="14" Classes="table-header-cell" Text="Latest file" />
+                                    </Grid>
+                                </Border>
+
+                                <ListBox Grid.Row="1"
+                                         Classes="table-list"
+                                         ItemsSource="{Binding HardFaults.ProcessRows}"
+                                         SelectedItem="{Binding HardFaults.SelectedProcess, Mode=TwoWay}"
+                                         SelectionMode="Single"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ProcessRowViewModel">
+                                            <Grid ColumnDefinitions="190*,80*,80*,90*,120*,90*,90*,110*,110*,120*,120*,120*,120*,120*,290*">
+                                                <TextBlock Classes="table-cell" Text="{Binding FileName}" />
+                                                <TextBlock Grid.Column="1" Classes="table-cell" Text="{Binding Pid}" />
+                                                <TextBlock Grid.Column="2" Classes="table-cell" Text="{Binding SessionHardFaultCountText}" />
+                                                <TextBlock Grid.Column="3" Classes="table-cell" Text="{Binding RecentFaultsPerSecondText}" />
+                                                <TextBlock Grid.Column="4" Classes="table-cell" Text="{Binding SessionTotalStallMsText}" />
+                                                <TextBlock Grid.Column="5" Classes="table-cell" Text="{Binding AverageStallMsText}" />
+                                                <TextBlock Grid.Column="6" Classes="table-cell" Text="{Binding PeakStallMsText}" />
+                                                <TextBlock Grid.Column="7" Classes="table-cell" Text="{Binding SessionReadMbText}" />
+                                                <TextBlock Grid.Column="8" Classes="table-cell" Text="{Binding CurrentStallSharePercentText}" />
+                                                <TextBlock Grid.Column="9" Classes="table-cell" Text="{Binding CurrentOverheadPercentText}" />
+                                                <TextBlock Grid.Column="10" Classes="table-cell" Text="{Binding SessionOverheadPercentText}" />
+                                                <TextBlock Grid.Column="11" Classes="table-cell" Text="{Binding WorkingSetMbText}" />
+                                                <TextBlock Grid.Column="12" Classes="table-cell" Text="{Binding PrivateMbText}" />
+                                                <TextBlock Grid.Column="13" Classes="table-cell" Text="{Binding PagefileMbText}" />
+                                                <TextBlock Grid.Column="14" Classes="table-cell" Text="{Binding LatestFileNameText}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
+                        </ScrollViewer>
+                    </Border>
 
                     <Border Background="#0D1520"
                             BorderBrush="#243040"
@@ -55,65 +86,94 @@
                                    TextWrapping="Wrap"
                                    Text="{Binding HardFaults.EmptyStateText}" />
                     </Border>
-                </Grid>
 
-                <Border Grid.Row="2"
-                        Padding="12"
-                        CornerRadius="8"
-                        Background="#111927"
-                        BorderBrush="#243040"
-                        BorderThickness="1"
-                        IsVisible="{Binding HardFaults.HasSelectedProcess}">
-                    <Grid ColumnDefinitions="260,*"
-                          ColumnSpacing="14">
-                        <TextBlock FontSize="15"
-                                   FontWeight="SemiBold"
-                                   Foreground="#E6EDF3"
-                                   TextWrapping="Wrap"
-                                   Text="{Binding HardFaults.SelectedProcessHeadline}" />
-                        <TextBlock Grid.Column="1"
-                                   Foreground="#9FB0C0"
-                                   TextWrapping="Wrap"
-                                   Text="{Binding HardFaults.SelectedProcessDetails}" />
-                    </Grid>
-                </Border>
+                    <Border Grid.Row="1"
+                            x:Name="HardFaultSelectedProcessPanel"
+                            Padding="12"
+                            CornerRadius="8"
+                            Background="#111927"
+                            BorderBrush="#243040"
+                            BorderThickness="1"
+                            IsVisible="{Binding HardFaults.HasSelectedProcess}">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto">
+                            <StackPanel Spacing="8">
+                                <TextBlock FontSize="15"
+                                           FontWeight="SemiBold"
+                                           Foreground="#E6EDF3"
+                                           TextWrapping="Wrap"
+                                           Text="{Binding HardFaults.SelectedProcessHeadline}" />
+                                <TextBlock Foreground="#9FB0C0"
+                                           TextWrapping="Wrap"
+                                           Text="{Binding HardFaults.SelectedProcessDetails}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
             </Grid>
         </TabItem>
 
         <TabItem Header="Soft faults">
             <Grid Margin="0,12,0,0"
-                  RowDefinitions="Auto,*,Auto"
+                  RowDefinitions="Auto,*"
                   RowSpacing="8">
                 <TextBlock Foreground="#7D91A5"
                            TextWrapping="Wrap"
                            Text="Per-process soft page-fault attribution. These are satisfied without disk-backed hard-fault stall, so use this tab to separate memory churn and demand-zero activity from true I/O-backed latency." />
 
-                <Grid Grid.Row="1">
-                    <DataGrid ItemsSource="{Binding SoftFaults.ProcessRows}"
-                              SelectedItem="{Binding SoftFaults.SelectedProcess, Mode=TwoWay}"
-                              SelectionMode="Single"
-                              IsReadOnly="True"
-                              AutoGenerateColumns="False"
-                              BorderBrush="#243040"
-                              BorderThickness="1"
-                              CanUserReorderColumns="True"
-                              CanUserResizeColumns="True"
-                              GridLinesVisibility="Horizontal"
-                              MinHeight="180">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Process" Binding="{Binding FileName}" Width="2*" />
-                            <DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="*" />
-                            <DataGridTextColumn Header="Faults" Binding="{Binding SoftFaultCountText}" Width="0.9*" />
-                            <DataGridTextColumn Header="Recent/s" Binding="{Binding RecentFaultsPerSecondText}" Width="0.9*" />
-                            <DataGridTextColumn Header="Transition" Binding="{Binding TransitionFaultCountText}" Width="0.9*" />
-                            <DataGridTextColumn Header="Demand-zero" Binding="{Binding DemandZeroFaultCountText}" Width="0.9*" />
-                            <DataGridTextColumn Header="Copy-on-write" Binding="{Binding CopyOnWriteFaultCountText}" Width="0.9*" />
-                            <DataGridTextColumn Header="Guard-page" Binding="{Binding GuardPageFaultCountText}" Width="0.9*" />
-                            <DataGridTextColumn Header="Working set (MB)" Binding="{Binding WorkingSetMbText}" Width="*" />
-                            <DataGridTextColumn Header="Private (MB)" Binding="{Binding PrivateMbText}" Width="*" />
-                            <DataGridTextColumn Header="Pagefile (MB)" Binding="{Binding PagefileMbText}" Width="*" />
-                        </DataGrid.Columns>
-                    </DataGrid>
+                <Grid Grid.Row="1"
+                      x:Name="SoftFaultContentGrid"
+                      RowDefinitions="*,Auto"
+                      RowSpacing="8">
+                    <Border Classes="table-surface"
+                            IsVisible="{Binding !SoftFaults.ShowEmptyState}"
+                            MinHeight="180">
+                        <ScrollViewer Classes="table-scroll">
+                                <Grid RowDefinitions="Auto,*">
+                                <Border Classes="table-header">
+                                    <Grid ColumnDefinitions="210*,80*,90*,90*,110*,120*,120*,110*,120*,110*,110*">
+                                        <TextBlock Classes="table-header-cell" Text="Process" />
+                                        <TextBlock Grid.Column="1" Classes="table-header-cell" Text="PID" />
+                                        <TextBlock Grid.Column="2" Classes="table-header-cell" Text="Faults" />
+                                        <TextBlock Grid.Column="3" Classes="table-header-cell" Text="Recent/s" />
+                                        <TextBlock Grid.Column="4" Classes="table-header-cell" Text="Transition" />
+                                        <TextBlock Grid.Column="5" Classes="table-header-cell" Text="Demand-zero" />
+                                        <TextBlock Grid.Column="6" Classes="table-header-cell" Text="Copy-on-write" />
+                                        <TextBlock Grid.Column="7" Classes="table-header-cell" Text="Guard-page" />
+                                        <TextBlock Grid.Column="8" Classes="table-header-cell" Text="Working set (MB)" />
+                                        <TextBlock Grid.Column="9" Classes="table-header-cell" Text="Private (MB)" />
+                                        <TextBlock Grid.Column="10" Classes="table-header-cell" Text="Pagefile (MB)" />
+                                    </Grid>
+                                </Border>
+
+                                <ListBox Grid.Row="1"
+                                         Classes="table-list"
+                                         ItemsSource="{Binding SoftFaults.ProcessRows}"
+                                         SelectedItem="{Binding SoftFaults.SelectedProcess, Mode=TwoWay}"
+                                         SelectionMode="Single"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SoftFaultProcessRowViewModel">
+                                            <Grid ColumnDefinitions="210*,80*,90*,90*,110*,120*,120*,110*,120*,110*,110*">
+                                                <TextBlock Classes="table-cell" Text="{Binding FileName}" />
+                                                <TextBlock Grid.Column="1" Classes="table-cell" Text="{Binding Pid}" />
+                                                <TextBlock Grid.Column="2" Classes="table-cell" Text="{Binding SoftFaultCountText}" />
+                                                <TextBlock Grid.Column="3" Classes="table-cell" Text="{Binding RecentFaultsPerSecondText}" />
+                                                <TextBlock Grid.Column="4" Classes="table-cell" Text="{Binding TransitionFaultCountText}" />
+                                                <TextBlock Grid.Column="5" Classes="table-cell" Text="{Binding DemandZeroFaultCountText}" />
+                                                <TextBlock Grid.Column="6" Classes="table-cell" Text="{Binding CopyOnWriteFaultCountText}" />
+                                                <TextBlock Grid.Column="7" Classes="table-cell" Text="{Binding GuardPageFaultCountText}" />
+                                                <TextBlock Grid.Column="8" Classes="table-cell" Text="{Binding WorkingSetMbText}" />
+                                                <TextBlock Grid.Column="9" Classes="table-cell" Text="{Binding PrivateMbText}" />
+                                                <TextBlock Grid.Column="10" Classes="table-cell" Text="{Binding PagefileMbText}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
+                        </ScrollViewer>
+                    </Border>
 
                     <Border Background="#0D1520"
                             BorderBrush="#243040"
@@ -125,28 +185,30 @@
                                    TextWrapping="Wrap"
                                    Text="{Binding SoftFaults.EmptyStateText}" />
                     </Border>
-                </Grid>
 
-                <Border Grid.Row="2"
-                        Padding="12"
-                        CornerRadius="8"
-                        Background="#111927"
-                        BorderBrush="#243040"
-                        BorderThickness="1"
-                        IsVisible="{Binding SoftFaults.HasSelectedProcess}">
-                    <Grid ColumnDefinitions="260,*"
-                          ColumnSpacing="14">
-                        <TextBlock FontSize="15"
-                                   FontWeight="SemiBold"
-                                   Foreground="#E6EDF3"
-                                   TextWrapping="Wrap"
-                                   Text="{Binding SoftFaults.SelectedProcessHeadline}" />
-                        <TextBlock Grid.Column="1"
-                                   Foreground="#9FB0C0"
-                                   TextWrapping="Wrap"
-                                   Text="{Binding SoftFaults.SelectedProcessDetails}" />
-                    </Grid>
-                </Border>
+                    <Border Grid.Row="1"
+                            x:Name="SoftFaultSelectedProcessPanel"
+                            Padding="12"
+                            CornerRadius="8"
+                            Background="#111927"
+                            BorderBrush="#243040"
+                            BorderThickness="1"
+                            IsVisible="{Binding SoftFaults.HasSelectedProcess}">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto">
+                            <StackPanel Spacing="8">
+                                <TextBlock FontSize="15"
+                                           FontWeight="SemiBold"
+                                           Foreground="#E6EDF3"
+                                           TextWrapping="Wrap"
+                                           Text="{Binding SoftFaults.SelectedProcessHeadline}" />
+                                <TextBlock Foreground="#9FB0C0"
+                                           TextWrapping="Wrap"
+                                           Text="{Binding SoftFaults.SelectedProcessDetails}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
             </Grid>
         </TabItem>
     </TabControl>

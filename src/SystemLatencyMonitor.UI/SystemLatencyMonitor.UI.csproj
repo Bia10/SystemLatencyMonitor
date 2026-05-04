@@ -11,7 +11,6 @@
 
   <ItemGroup>
     <PackageReference Include="Avalonia" />
-    <PackageReference Include="Avalonia.Controls.DataGrid" />
     <PackageReference Include="Bia.ValueBuffers" />
     <PackageReference Include="R3" />
     <PackageReference Include="ObservableCollections" />

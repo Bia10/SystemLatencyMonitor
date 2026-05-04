@@ -56,6 +56,7 @@
                                                TextWrapping="Wrap"
                                                Text="{Binding ConclusionText}" />
                                     <TextBlock Foreground="#9FB0C0"
+                                               TextWrapping="Wrap"
                                                Text="{Binding MonitoringDurationText}" />
                                 </StackPanel>
                             </Grid>
@@ -82,6 +83,7 @@
                                                Text="{Binding InterruptState.LatestIsrUs, StringFormat='{}{0:N3} us'}" />
                                     <TextBlock Grid.Column="2"
                                                Foreground="#7D91A5"
+                                               TextWrapping="Wrap"
                                                Text="Most recent ISR routine duration observed." />
 
                                     <TextBlock Grid.Row="1"
@@ -95,6 +97,7 @@
                                     <TextBlock Grid.Row="1"
                                                Grid.Column="2"
                                                Foreground="#7D91A5"
+                                               TextWrapping="Wrap"
                                                Text="Most recent DPC routine duration observed." />
                                 </Grid>
                             </StackPanel>
@@ -135,6 +138,7 @@
                                     <TextBlock Grid.Row="1"
                                                Grid.Column="2"
                                                Foreground="#7D91A5"
+                                               TextWrapping="Wrap"
                                                Text="Accumulated ISR execution time during this run." />
 
                                     <TextBlock Grid.Row="2"
@@ -148,6 +152,7 @@
                                     <TextBlock Grid.Row="2"
                                                Grid.Column="2"
                                                Foreground="#7D91A5"
+                                               TextWrapping="Wrap"
                                                Text="Total ISR routines observed so far." />
                                 </Grid>
                             </StackPanel>
@@ -188,6 +193,7 @@
                                     <TextBlock Grid.Row="1"
                                                Grid.Column="2"
                                                Foreground="#7D91A5"
+                                               TextWrapping="Wrap"
                                                Text="Accumulated DPC execution time during this run." />
 
                                     <TextBlock Grid.Row="2"
@@ -201,6 +207,7 @@
                                     <TextBlock Grid.Row="2"
                                                Grid.Column="2"
                                                Foreground="#7D91A5"
+                                               TextWrapping="Wrap"
                                                Text="Total DPC routines observed so far." />
                                 </Grid>
                             </StackPanel>
@@ -241,6 +248,7 @@
                                     <TextBlock Grid.Row="1"
                                                Grid.Column="2"
                                                Foreground="#7D91A5"
+                                               TextWrapping="Wrap"
                                                Text="{Binding HardFaultState.SessionHardFaultStallMs, StringFormat='Session stall {0:N3} ms'}" />
 
                                     <TextBlock Grid.Row="2"
@@ -254,6 +262,7 @@
                                     <TextBlock Grid.Row="2"
                                                Grid.Column="2"
                                                Foreground="#7D91A5"
+                                               TextWrapping="Wrap"
                                                Text="Peak stall observed in a single hard-fault aggregation window." />
 
                                     <TextBlock Grid.Row="3"

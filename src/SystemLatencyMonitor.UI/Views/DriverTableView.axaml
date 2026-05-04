@@ -7,175 +7,253 @@
     <TabControl Margin="0,8,0,0">
         <TabItem Header="DPC">
             <Grid Margin="0,12,0,0"
-                  RowDefinitions="Auto,*,Auto"
+                  RowDefinitions="Auto,*"
                   RowSpacing="8">
                 <TextBlock FontSize="16" FontWeight="SemiBold" Text="DPC drivers" />
-                <Grid Grid.Row="1">
-                    <DataGrid ItemsSource="{Binding DpcRows}"
-                              SelectedItem="{Binding SelectedDpcRow, Mode=TwoWay}"
-                              IsReadOnly="True"
-                              AutoGenerateColumns="False"
-                              BorderBrush="#243040"
-                              BorderThickness="1"
-                              CanUserReorderColumns="True"
-                              CanUserResizeColumns="True"
-                              GridLinesVisibility="Horizontal"
-                              MinHeight="180">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Driver" Binding="{Binding Driver}" Width="2*" />
-                            <DataGridTextColumn Header="Description" Binding="{Binding DriverDescription}" Width="2.4*" />
-                            <DataGridTextColumn Header="Company" Binding="{Binding Company}" Width="2*" />
-                            <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="1.5*" />
-                            <DataGridTextColumn Header="Image range" Binding="{Binding ImageRange}" Width="2*" />
-                            <DataGridTextColumn Header="Image size (KB)" Binding="{Binding ImageSizeKb}" Width="1.2*" />
-                            <DataGridTextColumn Header="Path" Binding="{Binding Path}" Width="3*" />
-                            <DataGridTextColumn Header="Peak session (us)" Binding="{Binding PeakUs}" Width="*" />
-                            <DataGridTextColumn Header="Avg session (us)" Binding="{Binding AverageUs}" Width="*" />
-                            <DataGridTextColumn Header="Total session (ms)" Binding="{Binding TotalMs}" Width="*" />
-                            <DataGridTextColumn Header="Share session %" Binding="{Binding TotalPercent}" Width="*" />
-                            <DataGridTextColumn Header="Count session" Binding="{Binding Count}" Width="*" />
-                            <DataGridTextColumn Header="&lt;250 us" Binding="{Binding CountBelow250us}" Width="*" />
-                            <DataGridTextColumn Header="250-500 us" Binding="{Binding Count250to500us}" Width="*" />
-                            <DataGridTextColumn Header="500-999 us" Binding="{Binding Count500to999us}" Width="*" />
-                            <DataGridTextColumn Header="&gt;=1000 us" Binding="{Binding Count1000usPlus}" Width="*" />
-                        </DataGrid.Columns>
-                    </DataGrid>
+                <Grid Grid.Row="1"
+                      x:Name="DpcContentGrid"
+                      RowDefinitions="*,Auto"
+                      RowSpacing="8">
+                    <Grid>
+                        <Border Classes="table-surface"
+                                IsVisible="{Binding !ShowDpcEmptyState}"
+                                MinHeight="180">
+                            <ScrollViewer Classes="table-scroll">
+                                <Grid RowDefinitions="Auto,*">
+                                    <Border Classes="table-header">
+                                    <Grid ColumnDefinitions="180*,220*,170*,130*,190*,120*,320*,130*,130*,130*,120*,110*,100*,100*,100*,100*">
+                                            <TextBlock Classes="table-header-cell" Text="Driver" />
+                                            <TextBlock Grid.Column="1" Classes="table-header-cell" Text="Description" />
+                                            <TextBlock Grid.Column="2" Classes="table-header-cell" Text="Company" />
+                                            <TextBlock Grid.Column="3" Classes="table-header-cell" Text="Version" />
+                                            <TextBlock Grid.Column="4" Classes="table-header-cell" Text="Image range" />
+                                            <TextBlock Grid.Column="5" Classes="table-header-cell" Text="Image size (KB)" />
+                                            <TextBlock Grid.Column="6" Classes="table-header-cell" Text="Path" />
+                                            <TextBlock Grid.Column="7" Classes="table-header-cell" Text="Peak session (us)" />
+                                            <TextBlock Grid.Column="8" Classes="table-header-cell" Text="Avg session (us)" />
+                                            <TextBlock Grid.Column="9" Classes="table-header-cell" Text="Total session (ms)" />
+                                            <TextBlock Grid.Column="10" Classes="table-header-cell" Text="Share session %" />
+                                            <TextBlock Grid.Column="11" Classes="table-header-cell" Text="Count session" />
+                                            <TextBlock Grid.Column="12" Classes="table-header-cell" Text="&lt;250 us" />
+                                            <TextBlock Grid.Column="13" Classes="table-header-cell" Text="250-500 us" />
+                                            <TextBlock Grid.Column="14" Classes="table-header-cell" Text="500-999 us" />
+                                            <TextBlock Grid.Column="15" Classes="table-header-cell" Text="&gt;=1000 us" />
+                                        </Grid>
+                                    </Border>
 
-                    <Border Background="#0D1520"
+                                    <ListBox Grid.Row="1"
+                                             Classes="table-list"
+                                             ItemsSource="{Binding DpcRows}"
+                                             SelectedItem="{Binding SelectedDpcRow, Mode=TwoWay}"
+                                             SelectionMode="Single"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                             ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:DpcRowViewModel">
+                                                <Grid ColumnDefinitions="180*,220*,170*,130*,190*,120*,320*,130*,130*,130*,120*,110*,100*,100*,100*,100*">
+                                                    <TextBlock Classes="table-cell" Text="{Binding Driver}" />
+                                                    <TextBlock Grid.Column="1" Classes="table-cell" Text="{Binding DriverDescription}" />
+                                                    <TextBlock Grid.Column="2" Classes="table-cell" Text="{Binding Company}" />
+                                                    <TextBlock Grid.Column="3" Classes="table-cell" Text="{Binding Version}" />
+                                                    <TextBlock Grid.Column="4" Classes="table-cell" Text="{Binding ImageRange}" />
+                                                    <TextBlock Grid.Column="5" Classes="table-cell" Text="{Binding ImageSizeKb}" />
+                                                    <TextBlock Grid.Column="6" Classes="table-cell" Text="{Binding Path}" />
+                                                    <TextBlock Grid.Column="7" Classes="table-cell" Text="{Binding PeakUs}" />
+                                                    <TextBlock Grid.Column="8" Classes="table-cell" Text="{Binding AverageUs}" />
+                                                    <TextBlock Grid.Column="9" Classes="table-cell" Text="{Binding TotalMs}" />
+                                                    <TextBlock Grid.Column="10" Classes="table-cell" Text="{Binding TotalPercent}" />
+                                                    <TextBlock Grid.Column="11" Classes="table-cell" Text="{Binding Count}" />
+                                                    <TextBlock Grid.Column="12" Classes="table-cell" Text="{Binding CountBelow250us}" />
+                                                    <TextBlock Grid.Column="13" Classes="table-cell" Text="{Binding Count250to500us}" />
+                                                    <TextBlock Grid.Column="14" Classes="table-cell" Text="{Binding Count500to999us}" />
+                                                    <TextBlock Grid.Column="15" Classes="table-cell" Text="{Binding Count1000usPlus}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Grid>
+                            </ScrollViewer>
+                        </Border>
+
+                        <Border Background="#0D1520"
+                                BorderBrush="#243040"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="16"
+                                IsVisible="{Binding ShowDpcEmptyState}">
+                            <TextBlock Foreground="#9FB0C0"
+                                       TextWrapping="Wrap"
+                                       Text="Waiting for first DPC activity. Once interrupts arrive, these session totals update on every event." />
+                        </Border>
+                    </Grid>
+
+                    <Border Grid.Row="1"
+                            x:Name="SelectedDpcPanel"
+                            Padding="14"
+                            CornerRadius="8"
+                            Background="#111927"
                             BorderBrush="#243040"
                             BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="16"
-                            IsVisible="{Binding ShowDpcEmptyState}">
-                        <TextBlock Foreground="#9FB0C0"
-                                   TextWrapping="Wrap"
-                                   Text="Waiting for first DPC activity. Once interrupts arrive, these session totals update on every event." />
+                            IsVisible="{Binding HasSelectedDpcRow}">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto">
+                            <StackPanel Spacing="10">
+                                <TextBlock FontSize="15"
+                                           FontWeight="SemiBold"
+                                           Foreground="#E6EDF3"
+                                           TextWrapping="Wrap"
+                                           Text="{Binding SelectedDpcHeadline}" />
+                                <TextBlock Foreground="#9FB0C0"
+                                           TextWrapping="Wrap"
+                                           Text="{Binding SelectedDpcDetails}" />
+                                <ItemsControl ItemsSource="{Binding SelectedDpcBuckets}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:InterruptBucketDistributionViewModel">
+                                            <StackPanel Margin="0,0,0,8" Spacing="4">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <TextBlock Foreground="#C8D3DE" Text="{Binding Label}" />
+                                                    <TextBlock Grid.Column="1"
+                                                               Foreground="#9FB0C0"
+                                                               Text="{Binding CountText}" />
+                                                </Grid>
+                                                <ProgressBar Minimum="0"
+                                                             Maximum="100"
+                                                             Height="8"
+                                                             Value="{Binding SharePercent}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
                     </Border>
                 </Grid>
-
-                <Border Grid.Row="2"
-                        Padding="14"
-                        CornerRadius="8"
-                        Background="#111927"
-                        BorderBrush="#243040"
-                        BorderThickness="1"
-                        IsVisible="{Binding HasSelectedDpcRow}">
-                    <StackPanel Spacing="10">
-                        <TextBlock FontSize="15"
-                                   FontWeight="SemiBold"
-                                   Foreground="#E6EDF3"
-                                   TextWrapping="Wrap"
-                                   Text="{Binding SelectedDpcHeadline}" />
-                        <TextBlock Foreground="#9FB0C0"
-                                   TextWrapping="Wrap"
-                                   Text="{Binding SelectedDpcDetails}" />
-                        <ItemsControl ItemsSource="{Binding SelectedDpcBuckets}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:InterruptBucketDistributionViewModel">
-                                    <StackPanel Margin="0,0,0,8" Spacing="4">
-                                        <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Foreground="#C8D3DE" Text="{Binding Label}" />
-                                            <TextBlock Grid.Column="1"
-                                                       Foreground="#9FB0C0"
-                                                       Text="{Binding CountText}" />
-                                        </Grid>
-                                        <ProgressBar Minimum="0"
-                                                     Maximum="100"
-                                                     Height="8"
-                                                     Value="{Binding SharePercent}" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </Border>
             </Grid>
         </TabItem>
 
         <TabItem Header="ISR">
             <Grid Margin="0,12,0,0"
-                  RowDefinitions="Auto,*,Auto"
+                  RowDefinitions="Auto,*"
                   RowSpacing="8">
                 <TextBlock FontSize="16" FontWeight="SemiBold" Text="ISR drivers" />
-                <Grid Grid.Row="1">
-                    <DataGrid ItemsSource="{Binding IsrRows}"
-                              SelectedItem="{Binding SelectedIsrRow, Mode=TwoWay}"
-                              IsReadOnly="True"
-                              AutoGenerateColumns="False"
-                              BorderBrush="#243040"
-                              BorderThickness="1"
-                              CanUserReorderColumns="True"
-                              CanUserResizeColumns="True"
-                              GridLinesVisibility="Horizontal"
-                              MinHeight="180">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Driver" Binding="{Binding Driver}" Width="2*" />
-                            <DataGridTextColumn Header="Description" Binding="{Binding DriverDescription}" Width="2.4*" />
-                            <DataGridTextColumn Header="Company" Binding="{Binding Company}" Width="2*" />
-                            <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="1.5*" />
-                            <DataGridTextColumn Header="Image range" Binding="{Binding ImageRange}" Width="2*" />
-                            <DataGridTextColumn Header="Image size (KB)" Binding="{Binding ImageSizeKb}" Width="1.2*" />
-                            <DataGridTextColumn Header="Path" Binding="{Binding Path}" Width="3*" />
-                            <DataGridTextColumn Header="Peak session (us)" Binding="{Binding PeakUs}" Width="*" />
-                            <DataGridTextColumn Header="Avg session (us)" Binding="{Binding AverageUs}" Width="*" />
-                            <DataGridTextColumn Header="Total session (ms)" Binding="{Binding TotalMs}" Width="*" />
-                            <DataGridTextColumn Header="Count session" Binding="{Binding Count}" Width="*" />
-                            <DataGridTextColumn Header="Share session %" Binding="{Binding TotalPercent}" Width="*" />
-                            <DataGridTextColumn Header="&lt;250 us" Binding="{Binding CountBelow250us}" Width="*" />
-                            <DataGridTextColumn Header="250-500 us" Binding="{Binding Count250to500us}" Width="*" />
-                            <DataGridTextColumn Header="500-999 us" Binding="{Binding Count500to999us}" Width="*" />
-                            <DataGridTextColumn Header="&gt;=1000 us" Binding="{Binding Count1000usPlus}" Width="*" />
-                        </DataGrid.Columns>
-                    </DataGrid>
+                <Grid Grid.Row="1"
+                      x:Name="IsrContentGrid"
+                      RowDefinitions="*,Auto"
+                      RowSpacing="8">
+                    <Grid>
+                        <Border Classes="table-surface"
+                                IsVisible="{Binding !ShowIsrEmptyState}"
+                                MinHeight="180">
+                            <ScrollViewer Classes="table-scroll">
+                                <Grid RowDefinitions="Auto,*">
+                                    <Border Classes="table-header">
+                                    <Grid ColumnDefinitions="180*,220*,170*,130*,190*,120*,320*,130*,130*,130*,120*,110*,100*,100*,100*,100*">
+                                            <TextBlock Classes="table-header-cell" Text="Driver" />
+                                            <TextBlock Grid.Column="1" Classes="table-header-cell" Text="Description" />
+                                            <TextBlock Grid.Column="2" Classes="table-header-cell" Text="Company" />
+                                            <TextBlock Grid.Column="3" Classes="table-header-cell" Text="Version" />
+                                            <TextBlock Grid.Column="4" Classes="table-header-cell" Text="Image range" />
+                                            <TextBlock Grid.Column="5" Classes="table-header-cell" Text="Image size (KB)" />
+                                            <TextBlock Grid.Column="6" Classes="table-header-cell" Text="Path" />
+                                            <TextBlock Grid.Column="7" Classes="table-header-cell" Text="Peak session (us)" />
+                                            <TextBlock Grid.Column="8" Classes="table-header-cell" Text="Avg session (us)" />
+                                            <TextBlock Grid.Column="9" Classes="table-header-cell" Text="Total session (ms)" />
+                                            <TextBlock Grid.Column="10" Classes="table-header-cell" Text="Count session" />
+                                            <TextBlock Grid.Column="11" Classes="table-header-cell" Text="Share session %" />
+                                            <TextBlock Grid.Column="12" Classes="table-header-cell" Text="&lt;250 us" />
+                                            <TextBlock Grid.Column="13" Classes="table-header-cell" Text="250-500 us" />
+                                            <TextBlock Grid.Column="14" Classes="table-header-cell" Text="500-999 us" />
+                                            <TextBlock Grid.Column="15" Classes="table-header-cell" Text="&gt;=1000 us" />
+                                        </Grid>
+                                    </Border>
 
-                    <Border Background="#0D1520"
+                                    <ListBox Grid.Row="1"
+                                             Classes="table-list"
+                                             ItemsSource="{Binding IsrRows}"
+                                             SelectedItem="{Binding SelectedIsrRow, Mode=TwoWay}"
+                                             SelectionMode="Single"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                             ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:IsrRowViewModel">
+                                                <Grid ColumnDefinitions="180*,220*,170*,130*,190*,120*,320*,130*,130*,130*,120*,110*,100*,100*,100*,100*">
+                                                    <TextBlock Classes="table-cell" Text="{Binding Driver}" />
+                                                    <TextBlock Grid.Column="1" Classes="table-cell" Text="{Binding DriverDescription}" />
+                                                    <TextBlock Grid.Column="2" Classes="table-cell" Text="{Binding Company}" />
+                                                    <TextBlock Grid.Column="3" Classes="table-cell" Text="{Binding Version}" />
+                                                    <TextBlock Grid.Column="4" Classes="table-cell" Text="{Binding ImageRange}" />
+                                                    <TextBlock Grid.Column="5" Classes="table-cell" Text="{Binding ImageSizeKb}" />
+                                                    <TextBlock Grid.Column="6" Classes="table-cell" Text="{Binding Path}" />
+                                                    <TextBlock Grid.Column="7" Classes="table-cell" Text="{Binding PeakUs}" />
+                                                    <TextBlock Grid.Column="8" Classes="table-cell" Text="{Binding AverageUs}" />
+                                                    <TextBlock Grid.Column="9" Classes="table-cell" Text="{Binding TotalMs}" />
+                                                    <TextBlock Grid.Column="10" Classes="table-cell" Text="{Binding Count}" />
+                                                    <TextBlock Grid.Column="11" Classes="table-cell" Text="{Binding TotalPercent}" />
+                                                    <TextBlock Grid.Column="12" Classes="table-cell" Text="{Binding CountBelow250us}" />
+                                                    <TextBlock Grid.Column="13" Classes="table-cell" Text="{Binding Count250to500us}" />
+                                                    <TextBlock Grid.Column="14" Classes="table-cell" Text="{Binding Count500to999us}" />
+                                                    <TextBlock Grid.Column="15" Classes="table-cell" Text="{Binding Count1000usPlus}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Grid>
+                            </ScrollViewer>
+                        </Border>
+
+                        <Border Background="#0D1520"
+                                BorderBrush="#243040"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="16"
+                                IsVisible="{Binding ShowIsrEmptyState}">
+                            <TextBlock Foreground="#9FB0C0"
+                                       TextWrapping="Wrap"
+                                       Text="Waiting for first ISR activity. Once interrupts arrive, these session totals update on every event." />
+                        </Border>
+                    </Grid>
+
+                    <Border Grid.Row="1"
+                            x:Name="SelectedIsrPanel"
+                            Padding="14"
+                            CornerRadius="8"
+                            Background="#111927"
                             BorderBrush="#243040"
                             BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="16"
-                            IsVisible="{Binding ShowIsrEmptyState}">
-                        <TextBlock Foreground="#9FB0C0"
-                                   TextWrapping="Wrap"
-                                   Text="Waiting for first ISR activity. Once interrupts arrive, these session totals update on every event." />
+                            IsVisible="{Binding HasSelectedIsrRow}">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto">
+                            <StackPanel Spacing="10">
+                                <TextBlock FontSize="15"
+                                           FontWeight="SemiBold"
+                                           Foreground="#E6EDF3"
+                                           TextWrapping="Wrap"
+                                           Text="{Binding SelectedIsrHeadline}" />
+                                <TextBlock Foreground="#9FB0C0"
+                                           TextWrapping="Wrap"
+                                           Text="{Binding SelectedIsrDetails}" />
+                                <ItemsControl ItemsSource="{Binding SelectedIsrBuckets}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:InterruptBucketDistributionViewModel">
+                                            <StackPanel Margin="0,0,0,8" Spacing="4">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <TextBlock Foreground="#C8D3DE" Text="{Binding Label}" />
+                                                    <TextBlock Grid.Column="1"
+                                                               Foreground="#9FB0C0"
+                                                               Text="{Binding CountText}" />
+                                                </Grid>
+                                                <ProgressBar Minimum="0"
+                                                             Maximum="100"
+                                                             Height="8"
+                                                             Value="{Binding SharePercent}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
                     </Border>
                 </Grid>
-
-                <Border Grid.Row="2"
-                        Padding="14"
-                        CornerRadius="8"
-                        Background="#111927"
-                        BorderBrush="#243040"
-                        BorderThickness="1"
-                        IsVisible="{Binding HasSelectedIsrRow}">
-                    <StackPanel Spacing="10">
-                        <TextBlock FontSize="15"
-                                   FontWeight="SemiBold"
-                                   Foreground="#E6EDF3"
-                                   TextWrapping="Wrap"
-                                   Text="{Binding SelectedIsrHeadline}" />
-                        <TextBlock Foreground="#9FB0C0"
-                                   TextWrapping="Wrap"
-                                   Text="{Binding SelectedIsrDetails}" />
-                        <ItemsControl ItemsSource="{Binding SelectedIsrBuckets}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:InterruptBucketDistributionViewModel">
-                                    <StackPanel Margin="0,0,0,8" Spacing="4">
-                                        <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Foreground="#C8D3DE" Text="{Binding Label}" />
-                                            <TextBlock Grid.Column="1"
-                                                       Foreground="#9FB0C0"
-                                                       Text="{Binding CountText}" />
-                                        </Grid>
-                                        <ProgressBar Minimum="0"
-                                                     Maximum="100"
-                                                     Height="8"
-                                                     Value="{Binding SharePercent}" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </Border>
             </Grid>
         </TabItem>
 
@@ -186,62 +264,89 @@
                 <TextBlock FontSize="16" FontWeight="SemiBold" Text="Recent interrupt events" />
 
                 <StackPanel Grid.Row="1" Spacing="6">
-                  <Grid ColumnDefinitions="Auto,180,Auto,140,*"
-                      ColumnSpacing="8">
-                    <TextBlock VerticalAlignment="Center"
-                             Foreground="#9FB0C0"
-                             Text="Kind filter" />
-                    <ComboBox Grid.Column="1"
-                            SelectedIndex="{Binding RecentEventKindFilterIndex, Mode=TwoWay}">
-                        <ComboBoxItem Content="All events" />
-                        <ComboBoxItem Content="ISR only" />
-                        <ComboBoxItem Content="DPC only" />
-                    </ComboBox>
-                    <TextBlock Grid.Column="2"
-                             VerticalAlignment="Center"
-                             Foreground="#9FB0C0"
-                             Text="Min duration (us)" />
-                    <TextBox Grid.Column="3"
-                           Text="{Binding RecentEventMinimumDurationUsText, Mode=TwoWay}"
-                                 PlaceholderText="0" />
-                  </Grid>
-                  <TextBlock Foreground="#7D91A5"
-                         TextWrapping="Wrap"
-                         Text="{Binding RecentEventFilterSummary}" />
+                    <WrapPanel Orientation="Horizontal"
+                               ItemHeight="32"
+                               ItemSpacing="16"
+                               LineSpacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock VerticalAlignment="Center"
+                                       Foreground="#9FB0C0"
+                                       Text="Kind filter" />
+                            <ComboBox MinWidth="180"
+                                      SelectedIndex="{Binding RecentEventKindFilterIndex, Mode=TwoWay}">
+                                <ComboBoxItem Content="All events" />
+                                <ComboBoxItem Content="ISR only" />
+                                <ComboBoxItem Content="DPC only" />
+                            </ComboBox>
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock VerticalAlignment="Center"
+                                       Foreground="#9FB0C0"
+                                       Text="Min duration (us)" />
+                            <TextBox Width="140"
+                                     Text="{Binding RecentEventMinimumDurationUsText, Mode=TwoWay}"
+                                     PlaceholderText="0" />
+                        </StackPanel>
+                    </WrapPanel>
+                    <TextBlock Foreground="#7D91A5"
+                               TextWrapping="Wrap"
+                               Text="{Binding RecentEventFilterSummary}" />
                 </StackPanel>
 
-                <Grid Grid.Row="2"
-                      ColumnDefinitions="*,420"
-                      ColumnSpacing="10"
-                      MinHeight="240">
-                    <DataGrid ItemsSource="{Binding RecentEvents}"
-                              SelectedItem="{Binding SelectedEvent}"
-                              SelectionMode="Single"
-                              IsReadOnly="True"
-                              AutoGenerateColumns="False"
-                              BorderBrush="#243040"
-                              BorderThickness="1"
-                              CanUserReorderColumns="True"
-                              CanUserResizeColumns="True"
-                              GridLinesVisibility="Horizontal">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Event" Binding="{Binding Kind}" Width="*" />
-                            <DataGridTextColumn Header="Driver" Binding="{Binding Driver}" Width="2*" />
-                            <DataGridTextColumn Header="CPU" Binding="{Binding Cpu}" Width="*" />
-                            <DataGridTextColumn Header="Duration (us)" Binding="{Binding DurationUs}" Width="*" />
-                            <DataGridTextColumn Header="Routine" Binding="{Binding RoutineAddress}" Width="2*" />
-                            <DataGridTextColumn Header="QPC timestamp" Binding="{Binding TimestampQpc}" Width="2*" />
-                        </DataGrid.Columns>
-                    </DataGrid>
+                                <Grid Grid.Row="2"
+                        x:Name="LiveInterruptsContentGrid"
+                        RowDefinitions="*,Auto"
+                        RowSpacing="10"
+                                                MinHeight="240">
+                    <Border Classes="table-surface">
+                        <ScrollViewer Classes="table-scroll">
+                                <Grid RowDefinitions="Auto,*">
+                                <Border Classes="table-header">
+                                    <Grid ColumnDefinitions="90*,190*,80*,130*,250*,250*">
+                                        <TextBlock Classes="table-header-cell" Text="Event" />
+                                        <TextBlock Grid.Column="1" Classes="table-header-cell" Text="Driver" />
+                                        <TextBlock Grid.Column="2" Classes="table-header-cell" Text="CPU" />
+                                        <TextBlock Grid.Column="3" Classes="table-header-cell" Text="Duration (us)" />
+                                        <TextBlock Grid.Column="4" Classes="table-header-cell" Text="Routine" />
+                                        <TextBlock Grid.Column="5" Classes="table-header-cell" Text="QPC timestamp" />
+                                    </Grid>
+                                </Border>
 
-                    <Border Grid.Column="1"
+                                <ListBox Grid.Row="1"
+                                         Classes="table-list"
+                                         ItemsSource="{Binding RecentEvents}"
+                                         SelectedItem="{Binding SelectedEvent, Mode=TwoWay}"
+                                         SelectionMode="Single"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:InterruptEventRowViewModel">
+                                            <Grid ColumnDefinitions="90*,190*,80*,130*,250*,250*">
+                                                <TextBlock Classes="table-cell" Text="{Binding Kind}" />
+                                                <TextBlock Grid.Column="1" Classes="table-cell" Text="{Binding Driver}" />
+                                                <TextBlock Grid.Column="2" Classes="table-cell" Text="{Binding Cpu}" />
+                                                <TextBlock Grid.Column="3" Classes="table-cell" Text="{Binding DurationUs}" />
+                                                <TextBlock Grid.Column="4" Classes="table-cell" Text="{Binding RoutineAddress}" />
+                                                <TextBlock Grid.Column="5" Classes="table-cell" Text="{Binding TimestampQpc}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
+                        </ScrollViewer>
+                    </Border>
+
+                    <Border Grid.Row="1"
+                            x:Name="SelectedEventPanel"
                             Padding="14"
                             CornerRadius="8"
                             Background="#111927"
                             BorderBrush="#243040"
                             BorderThickness="1"
                             IsVisible="{Binding HasSelectedEvent}">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto">
                             <StackPanel Spacing="10">
                                 <TextBlock FontSize="15"
                                            FontWeight="SemiBold"
@@ -255,7 +360,8 @@
                         </ScrollViewer>
                     </Border>
 
-                    <Border Grid.Column="1"
+                    <Border Grid.Row="1"
+                            x:Name="EmptyEventPanel"
                             Padding="14"
                             CornerRadius="8"
                             Background="#0D1520"

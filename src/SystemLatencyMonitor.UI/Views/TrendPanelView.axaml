@@ -18,6 +18,7 @@
                                Foreground="#E6EDF3"
                                Text="{Binding Title}" />
                     <TextBlock Foreground="#7D91A5"
+                               TextWrapping="Wrap"
                                Text="{Binding Caption}" />
                 </StackPanel>
 
@@ -28,6 +29,7 @@
                             CornerRadius="999"
                             Background="#16202A">
                         <TextBlock Foreground="#9FB0C0"
+                                   TextWrapping="Wrap"
                                    Text="{Binding SampleCountText}" />
                     </Border>
                     <Border Padding="10,6"
@@ -37,6 +39,7 @@
                             ToolTip.Tip="Click to cycle the visible history budget."
                             PointerPressed="OnWindowBudgetPressed">
                         <TextBlock Foreground="#9FB0C0"
+                                   TextWrapping="Wrap"
                                    Text="{Binding WindowBudgetText}" />
                     </Border>
                 </StackPanel>

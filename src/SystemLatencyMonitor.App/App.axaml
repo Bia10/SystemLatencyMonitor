@@ -21,35 +21,79 @@
 
     <Application.Styles>
         <FluentTheme />
-        <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
 
-        <Style Selector="DataGrid">
+        <Style Selector="Border.table-surface">
             <Setter Property="Background" Value="#0F1722" />
             <Setter Property="BorderBrush" Value="#243040" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Foreground" Value="#E6EDF3" />
-            <Setter Property="RowBackground" Value="#111927" />
-            <Setter Property="HorizontalGridLinesBrush" Value="#1E2B39" />
-            <Setter Property="VerticalGridLinesBrush" Value="#162230" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="ClipToBounds" Value="True" />
         </Style>
 
-        <Style Selector="DataGridColumnHeader">
+        <Style Selector="Border.table-header">
             <Setter Property="Background" Value="#16202A" />
+            <Setter Property="BorderBrush" Value="#243040" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+
+        <Style Selector="TextBlock.table-header-cell">
             <Setter Property="Foreground" Value="#C8D3DE" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Padding" Value="12,10" />
-            <Setter Property="BorderBrush" Value="#243040" />
-            <Setter Property="BorderThickness" Value="0,0,1,1" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="ClipToBounds" Value="True" />
         </Style>
 
-        <Style Selector="DataGridRow">
-            <Setter Property="Foreground" Value="#E6EDF3" />
-            <Setter Property="MinHeight" Value="34" />
+        <Style Selector="ListBox.table-list">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
         </Style>
 
-        <Style Selector="DataGridCell">
-            <Setter Property="Padding" Value="10,8" />
+        <Style Selector="ScrollViewer.table-scroll">
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
+        </Style>
+
+        <Style Selector="ListBox.table-list ListBoxItem">
+            <Setter Property="Background" Value="#111927" />
             <Setter Property="BorderBrush" Value="#1E2B39" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+
+        <Style Selector="ListBox.table-list ListBoxItem:pointerover">
+            <Setter Property="Background" Value="#152130" />
+        </Style>
+
+        <Style Selector="ListBox.table-list ListBoxItem:selected">
+            <Setter Property="Background" Value="#1A314B" />
+            <Setter Property="BorderBrush" Value="#2E567C" />
+        </Style>
+
+        <Style Selector="Border.table-row">
+            <Setter Property="Background" Value="#111927" />
+            <Setter Property="BorderBrush" Value="#1E2B39" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+
+        <Style Selector="TextBlock.table-cell">
+            <Setter Property="Foreground" Value="#E6EDF3" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="TextWrapping" Value="NoWrap" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="ClipToBounds" Value="True" />
         </Style>
     </Application.Styles>
 </Application>
