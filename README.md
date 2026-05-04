@@ -64,15 +64,6 @@ Optional Native AOT publish:
 dotnet run --file Build.cs -- publishAOT win-x64 Release
 ```
 
-## Releases
-
-GitHub releases are published through the manual Release workflow.
-
-1. Open Actions and select Release.
-2. Choose Run workflow.
-3. Enter a version without the `v` prefix, for example `1.0.0`.
-4. The workflow creates `v1.0.0`, publishes the `win-x64` build, and uploads the zip to the GitHub release.
-
 ## Solution Structure
 
 | Area | Responsibility |
