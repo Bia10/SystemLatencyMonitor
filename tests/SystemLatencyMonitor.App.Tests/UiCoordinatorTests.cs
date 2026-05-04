@@ -38,6 +38,23 @@ public sealed class UiCoordinatorTests
     }
 
     [Test]
+    public async Task RefreshRateSubscriptionCoordinator_Dispose_IsIdempotent()
+    {
+        using var settings = new UiRefreshSettings(60);
+        var disposeCount = 0;
+
+        var coordinator = new RefreshRateSubscriptionCoordinator(
+            settings,
+            _ => new CallbackDisposable(() => disposeCount++)
+        );
+
+        coordinator.Dispose();
+        coordinator.Dispose();
+
+        await Assert.That(disposeCount).IsEqualTo(1);
+    }
+
+    [Test]
     public async Task DriverSelectionCoordinator_KeepsPinnedEventDetailsWhenRowFallsOutOfLiveGrid()
     {
         var coordinator = new DriverSelectionCoordinator();

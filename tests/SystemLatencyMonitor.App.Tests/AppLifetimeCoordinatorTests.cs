@@ -33,6 +33,36 @@ public sealed class AppLifetimeCoordinatorTests
     }
 
     [Test]
+    public async Task StartSessionAsync_WhenShutdownWasRequestedDuringStartup_DoesNotShowFatalError()
+    {
+        using var sessionService = new BlockingStartLatencySessionService(new InvalidOperationException("boom"));
+        Exception? fatalException = null;
+        string? fatalMessage = null;
+        var shutdownCode = -1;
+        var coordinator = CreateCoordinator(
+            sessionService,
+            (message, ex) =>
+            {
+                fatalMessage = message;
+                fatalException = ex;
+            },
+            action => action()
+        );
+
+        var startTask = coordinator.StartSessionAsync(code => shutdownCode = code);
+        await sessionService.StartEntered;
+
+        var decision = coordinator.BeginMainWindowClosing();
+        sessionService.ReleaseStart();
+        await startTask;
+
+        await Assert.That(decision.DetachClosingHandler).IsTrue();
+        await Assert.That(fatalMessage).IsNull();
+        await Assert.That(fatalException).IsNull();
+        await Assert.That(shutdownCode).IsEqualTo(-1);
+    }
+
+    [Test]
     public async Task HandleDesktopExitAsync_BeforeSuccessfulStartup_DoesNotStopSession()
     {
         var sessionService = new FakeLatencySessionService();
@@ -41,6 +71,25 @@ public sealed class AppLifetimeCoordinatorTests
         await coordinator.HandleDesktopExitAsync();
 
         await Assert.That(sessionService.StopCallCount).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task HandleDesktopExitAsync_BeforeSuccessfulStartup_DoesNotBlockLaterShutdown()
+    {
+        var sessionService = new FakeLatencySessionService();
+        var coordinator = CreateCoordinator(sessionService);
+
+        await coordinator.HandleDesktopExitAsync();
+        await coordinator.StartSessionAsync(_ => { });
+
+        var decision = coordinator.BeginMainWindowClosing();
+
+        await Assert.That(decision.Cancel).IsTrue();
+        await Assert.That(decision.BeginShutdown).IsTrue();
+
+        await coordinator.CompleteMainWindowClosingAsync();
+
+        await Assert.That(sessionService.StopCallCount).IsEqualTo(1);
     }
 
     [Test]
@@ -172,7 +221,7 @@ public sealed class AppLifetimeCoordinatorTests
 
         public Exception? StartException { get; set; }
 
-        public int StartCallCount { get; private set; }
+        public int StartCallCount { get; protected set; }
 
         public int StopCallCount { get; private set; }
 
@@ -186,7 +235,7 @@ public sealed class AppLifetimeCoordinatorTests
 
         public Observable<SessionDiagnosis> Diagnosis => _sessionDiagnosis;
 
-        public Task StartAsync(CancellationToken cancellationToken = default)
+        public virtual Task StartAsync(CancellationToken cancellationToken = default)
         {
             StartCallCount++;
             if (StartException is not null)
@@ -236,5 +285,27 @@ public sealed class AppLifetimeCoordinatorTests
         public void ReleaseStop() => _releaseStop.Set();
 
         public void Dispose() => _releaseStop.Dispose();
+    }
+
+    private sealed class BlockingStartLatencySessionService(Exception startException)
+        : FakeLatencySessionService,
+            IDisposable
+    {
+        private readonly TaskCompletionSource _releaseStart = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _startEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task StartEntered => _startEntered.Task;
+
+        public override async Task StartAsync(CancellationToken cancellationToken = default)
+        {
+            StartCallCount++;
+            _startEntered.TrySetResult();
+            await _releaseStart.Task.WaitAsync(cancellationToken);
+            throw startException;
+        }
+
+        public void ReleaseStart() => _releaseStart.TrySetResult();
+
+        public void Dispose() { }
     }
 }

@@ -77,6 +77,120 @@ public sealed class LiveLatencySessionRuntimeTests
         await Assert.That(memoryPolicy.DisposeCallCount).IsEqualTo(1);
     }
 
+    [Test]
+    public async Task StartAsync_EntersSessionMemoryPolicyOnlyAfterStartupCompletes()
+    {
+        var memoryPolicy = new TrackingSessionMemoryPolicy();
+        await using var harness = new RuntimeHarness(throwOnStart: false, memoryPolicy);
+
+        var startTask = harness.Runtime.StartAsync();
+        await harness.EtwSession.StartEntered;
+        await harness.ProcessSnapshotRunner.RunEntered;
+
+        await Assert.That(memoryPolicy.EnterCallCount).IsEqualTo(0);
+
+        harness.EtwSession.AllowStartCompletion();
+
+        await startTask;
+
+        await Assert.That(memoryPolicy.EnterCallCount).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task StartAsync_DoesNotKeepCallerCancellationLinkedToActiveSession()
+    {
+        await using var harness = new RuntimeHarness(throwOnStart: false);
+        using var startCts = new CancellationTokenSource();
+
+        var startTask = harness.Runtime.StartAsync(startCts.Token);
+        await harness.EtwSession.StartEntered;
+        await harness.ProcessSnapshotRunner.RunEntered;
+        harness.EtwSession.AllowStartCompletion();
+
+        var started = await startTask;
+
+        await Assert.That(started).IsTrue();
+
+        startCts.Cancel();
+
+        await Task.Delay(50);
+        await Assert.That(harness.ProcessSnapshotRunner.RunExited.IsCompleted).IsFalse();
+
+        await harness.Runtime.StopAsync();
+        await harness.ProcessSnapshotRunner.RunExited;
+
+        await Assert.That(harness.EtwSession.StopCallCount).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task DisposeAsync_WhenOneDependencyDisposalThrows_StillDisposesRemainingDependencies()
+    {
+        var etwSession = new ControlledKernelEtwSession(throwOnStart: false);
+        var processSnapshotRunner = new ControlledProcessSnapshotRunner();
+        var latencySampler = new TrackingInterruptLatencySampler();
+        var dpcAggregator = new TrackingDpcAggregator(new InvalidOperationException("dpc dispose failed"));
+        var isrAggregator = new TrackingIsrAggregator();
+        var interruptEventAggregator = new TrackingInterruptEventAggregator();
+        var hardFaultAggregator = new TrackingHardFaultAggregator();
+        var softFaultAggregator = new TrackingSoftFaultAggregator();
+        var runtime = new LiveLatencySessionRuntime(
+            etwSession,
+            processSnapshotRunner,
+            latencySampler,
+            dpcAggregator,
+            isrAggregator,
+            interruptEventAggregator,
+            hardFaultAggregator,
+            softFaultAggregator
+        );
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await runtime.DisposeAsync());
+
+        await Assert.That(interruptEventAggregator.DisposeCallCount).IsEqualTo(1);
+        await Assert.That(isrAggregator.DisposeCallCount).IsEqualTo(1);
+        await Assert.That(dpcAggregator.DisposeCallCount).IsEqualTo(1);
+        await Assert.That(hardFaultAggregator.DisposeCallCount).IsEqualTo(1);
+        await Assert.That(softFaultAggregator.DisposeCallCount).IsEqualTo(1);
+        await Assert.That(latencySampler.DisposeCallCount).IsEqualTo(1);
+        await Assert.That(processSnapshotRunner.DisposeCallCount).IsEqualTo(1);
+        await Assert.That(etwSession.DisposeCallCount).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task DisposeAsync_WhenCalledTwice_ReusesCompletedDisposeTask()
+    {
+        var etwSession = new ControlledKernelEtwSession(throwOnStart: false);
+        var processSnapshotRunner = new ControlledProcessSnapshotRunner();
+        var latencySampler = new TrackingInterruptLatencySampler();
+        var dpcAggregator = new TrackingDpcAggregator();
+        var isrAggregator = new TrackingIsrAggregator();
+        var interruptEventAggregator = new TrackingInterruptEventAggregator();
+        var hardFaultAggregator = new TrackingHardFaultAggregator();
+        var softFaultAggregator = new TrackingSoftFaultAggregator();
+        var runtime = new LiveLatencySessionRuntime(
+            etwSession,
+            processSnapshotRunner,
+            latencySampler,
+            dpcAggregator,
+            isrAggregator,
+            interruptEventAggregator,
+            hardFaultAggregator,
+            softFaultAggregator
+        );
+
+        await runtime.DisposeAsync();
+        await runtime.DisposeAsync();
+
+        await Assert.That(interruptEventAggregator.DisposeCallCount).IsEqualTo(1);
+        await Assert.That(isrAggregator.DisposeCallCount).IsEqualTo(1);
+        await Assert.That(dpcAggregator.DisposeCallCount).IsEqualTo(1);
+        await Assert.That(hardFaultAggregator.DisposeCallCount).IsEqualTo(1);
+        await Assert.That(softFaultAggregator.DisposeCallCount).IsEqualTo(1);
+        await Assert.That(latencySampler.DisposeCallCount).IsEqualTo(1);
+        await Assert.That(processSnapshotRunner.DisposeCallCount).IsEqualTo(1);
+        await Assert.That(etwSession.DisposeCallCount).IsEqualTo(1);
+    }
+
     private sealed class RuntimeHarness : IAsyncDisposable
     {
         private readonly Subject<RawDpcEvent> _dpcEvents = new();
@@ -248,6 +362,105 @@ public sealed class LiveLatencySessionRuntimeTests
         public void CopyLatestSnapshotsTo(IDictionary<int, ProcessMemorySnapshot> target)
         {
             target.Clear();
+        }
+    }
+
+    private sealed class TrackingInterruptLatencySampler : IInterruptLatencySampler
+    {
+        private readonly Subject<InterruptLatencySample> _samples = new();
+
+        public int DisposeCallCount { get; private set; }
+
+        public Observable<InterruptLatencySample> Samples => _samples;
+
+        public void Dispose()
+        {
+            DisposeCallCount++;
+            _samples.Dispose();
+        }
+    }
+
+    private sealed class TrackingDpcAggregator(Exception? disposeException = null) : IDpcAggregator
+    {
+        private readonly Subject<IReadOnlyList<DpcSample>> _samples = new();
+
+        public int DisposeCallCount { get; private set; }
+
+        public Observable<IReadOnlyList<DpcSample>> Samples => _samples;
+
+        public ValueTask DisposeAsync()
+        {
+            DisposeCallCount++;
+            _samples.Dispose();
+            return disposeException is null ? ValueTask.CompletedTask : ValueTask.FromException(disposeException);
+        }
+    }
+
+    private sealed class TrackingIsrAggregator(Exception? disposeException = null) : IIsrAggregator
+    {
+        private readonly Subject<IReadOnlyList<IsrSample>> _samples = new();
+
+        public int DisposeCallCount { get; private set; }
+
+        public Observable<IReadOnlyList<IsrSample>> Samples => _samples;
+
+        public ValueTask DisposeAsync()
+        {
+            DisposeCallCount++;
+            _samples.Dispose();
+            return disposeException is null ? ValueTask.CompletedTask : ValueTask.FromException(disposeException);
+        }
+    }
+
+    private sealed class TrackingHardFaultAggregator(Exception? disposeException = null) : IHardFaultAggregator
+    {
+        private readonly Subject<IReadOnlyList<ProcessHardFaultSample>> _samples = new();
+
+        public int DisposeCallCount { get; private set; }
+
+        public Observable<IReadOnlyList<ProcessHardFaultSample>> Samples => _samples;
+
+        public ValueTask DisposeAsync()
+        {
+            DisposeCallCount++;
+            _samples.Dispose();
+            return disposeException is null ? ValueTask.CompletedTask : ValueTask.FromException(disposeException);
+        }
+    }
+
+    private sealed class TrackingSoftFaultAggregator(Exception? disposeException = null) : ISoftFaultAggregator
+    {
+        private readonly Subject<IReadOnlyList<ProcessSoftFaultSample>> _samples = new();
+
+        public int DisposeCallCount { get; private set; }
+
+        public Observable<IReadOnlyList<ProcessSoftFaultSample>> Samples => _samples;
+
+        public ValueTask DisposeAsync()
+        {
+            DisposeCallCount++;
+            _samples.Dispose();
+            return disposeException is null ? ValueTask.CompletedTask : ValueTask.FromException(disposeException);
+        }
+    }
+
+    private sealed class TrackingInterruptEventAggregator(Exception? disposeException = null)
+        : IInterruptEventAggregator
+    {
+        private readonly Subject<InterruptEventSample> _samples = new();
+
+        public int DisposeCallCount { get; private set; }
+
+        public Observable<InterruptEventSample> Samples => _samples;
+
+        public void Dispose()
+        {
+            DisposeCallCount++;
+            _samples.Dispose();
+            if (disposeException is not null)
+            {
+                throw disposeException;
+            }
         }
     }
 }

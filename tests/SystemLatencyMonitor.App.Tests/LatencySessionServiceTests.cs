@@ -115,7 +115,54 @@ public sealed class LatencySessionServiceTests
         await Assert.That(diagnosisMonitor.PublishHealthyStateCalls).IsEqualTo(0);
     }
 
-    private sealed class FakeLatencySessionRuntime(IReadOnlyList<bool> startResults) : ILatencySessionRuntime
+    [Test]
+    public async Task DisposeAsync_IsIdempotent_AndDisposesOwnedDiagnosisMonitorOnce()
+    {
+        var runtime = new FakeLatencySessionRuntime(startResults: [true]);
+        var diagnosisMonitor = new FakeDiagnosisMonitor();
+        var service = new LatencySessionService(
+            runtime,
+            diagnosisMonitor,
+            new DiagnosisMessageFormatter(new DriverRegistry()),
+            new DriverRegistry(),
+            new ProcessNameRegistry()
+        );
+
+        await service.DisposeAsync();
+        await service.DisposeAsync();
+
+        await Assert.That(runtime.StopCallCount).IsEqualTo(1);
+        await Assert.That(runtime.DisposeCallCount).IsEqualTo(1);
+        await Assert.That(diagnosisMonitor.DisposeCalls).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task DisposeAsync_WhenStopThrows_StillDisposesRuntimeAndDiagnosisMonitor()
+    {
+        var runtime = new FakeLatencySessionRuntime(
+            startResults: [true],
+            stopException: new InvalidOperationException("stop failed")
+        );
+        var diagnosisMonitor = new FakeDiagnosisMonitor();
+        var service = new LatencySessionService(
+            runtime,
+            diagnosisMonitor,
+            new DiagnosisMessageFormatter(new DriverRegistry()),
+            new DriverRegistry(),
+            new ProcessNameRegistry()
+        );
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await service.DisposeAsync());
+        await Assert.That(runtime.StopCallCount).IsEqualTo(1);
+        await Assert.That(runtime.DisposeCallCount).IsEqualTo(1);
+        await Assert.That(diagnosisMonitor.DisposeCalls).IsEqualTo(1);
+    }
+
+    private sealed class FakeLatencySessionRuntime(
+        IReadOnlyList<bool> startResults,
+        Exception? stopException = null,
+        Exception? disposeException = null
+    ) : ILatencySessionRuntime
     {
         private readonly Subject<InterruptLatencySample> _interruptLatency = new();
         private readonly Subject<IReadOnlyList<DpcSample>> _dpcSamples = new();
@@ -126,6 +173,10 @@ public sealed class LatencySessionServiceTests
         private int _nextStartIndex;
 
         public int StartCallCount { get; private set; }
+
+        public int StopCallCount { get; private set; }
+
+        public int DisposeCallCount { get; private set; }
 
         public Observable<InterruptLatencySample> InterruptLatency => _interruptLatency;
 
@@ -152,16 +203,32 @@ public sealed class LatencySessionServiceTests
             return Task.FromResult(startResults[index]);
         }
 
-        public Task StopAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task StopAsync(CancellationToken cancellationToken = default)
+        {
+            StopCallCount++;
+            if (stopException is not null)
+            {
+                return Task.FromException(stopException);
+            }
+
+            return Task.CompletedTask;
+        }
 
         public ValueTask DisposeAsync()
         {
+            DisposeCallCount++;
             _interruptLatency.Dispose();
             _dpcSamples.Dispose();
             _isrSamples.Dispose();
             _interruptEvents.Dispose();
             _hardFaults.Dispose();
             _softFaults.Dispose();
+
+            if (disposeException is not null)
+            {
+                return ValueTask.FromException(disposeException);
+            }
+
             return ValueTask.CompletedTask;
         }
     }
@@ -169,8 +236,11 @@ public sealed class LatencySessionServiceTests
     private sealed class FakeDiagnosisMonitor : IDiagnosisMonitor
     {
         private readonly Subject<DiagnosisEntry> _diagnosis = new();
+        private bool _disposed;
 
         public int PublishHealthyStateCalls { get; private set; }
+
+        public int DisposeCalls { get; private set; }
 
         public Observable<DiagnosisEntry> Diagnosis => _diagnosis;
 
@@ -182,6 +252,13 @@ public sealed class LatencySessionServiceTests
 
         public void Dispose()
         {
+            DisposeCalls++;
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
             _diagnosis.OnCompleted();
             _diagnosis.Dispose();
         }
