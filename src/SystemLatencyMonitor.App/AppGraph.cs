@@ -5,7 +5,7 @@ using SystemLatencyMonitor.UI.ViewModels;
 
 namespace SystemLatencyMonitor.App;
 
-public sealed class AppGraph : IAsyncDisposable
+internal sealed class AppGraph : IAsyncDisposable
 {
     public AppGraph(
         SystemLatencyMonitor.Contracts.ILatencySessionService sessionService,
@@ -30,8 +30,8 @@ public sealed class AppGraph : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        await SessionService.DisposeAsync().ConfigureAwait(false);
         MainVm.Dispose();
+        await SessionService.DisposeAsync().ConfigureAwait(false);
         UiRefreshSettings.Dispose();
     }
 }

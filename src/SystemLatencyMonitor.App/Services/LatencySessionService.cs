@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using R3;
@@ -10,6 +11,8 @@ internal sealed class LatencySessionService : ILatencySessionService
 {
     private readonly LatencySessionController _controller;
     private readonly LatencySessionStreamAdapter _streamAdapter;
+    private readonly IDiagnosisMonitor _diagnosisMonitor;
+    private int _disposeStarted;
 
     public LatencySessionService(
         ILatencySessionRuntime runtime,
@@ -21,6 +24,7 @@ internal sealed class LatencySessionService : ILatencySessionService
     )
     {
         loggerFactory ??= NullLoggerFactory.Instance;
+        _diagnosisMonitor = diagnosisMonitor;
         _controller = new LatencySessionController(
             runtime,
             diagnosisMonitor,
@@ -55,8 +59,59 @@ internal sealed class LatencySessionService : ILatencySessionService
 
     public async ValueTask DisposeAsync()
     {
-        await _controller.StopAsync().ConfigureAwait(false);
-        _streamAdapter.Dispose();
-        await _controller.DisposeAsync().ConfigureAwait(false);
+        if (Interlocked.Exchange(ref _disposeStarted, 1) != 0)
+        {
+            return;
+        }
+
+        List<Exception>? exceptions = null;
+
+        try
+        {
+            await _controller.StopAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            (exceptions ??= []).Add(ex);
+        }
+
+        try
+        {
+            _streamAdapter.Dispose();
+        }
+        catch (Exception ex)
+        {
+            (exceptions ??= []).Add(ex);
+        }
+
+        try
+        {
+            await _controller.DisposeAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            (exceptions ??= []).Add(ex);
+        }
+
+        try
+        {
+            _diagnosisMonitor.Dispose();
+        }
+        catch (Exception ex)
+        {
+            (exceptions ??= []).Add(ex);
+        }
+
+        if (exceptions is null)
+        {
+            return;
+        }
+
+        if (exceptions.Count == 1)
+        {
+            ExceptionDispatchInfo.Capture(exceptions[0]).Throw();
+        }
+
+        throw new AggregateException(exceptions);
     }
 }

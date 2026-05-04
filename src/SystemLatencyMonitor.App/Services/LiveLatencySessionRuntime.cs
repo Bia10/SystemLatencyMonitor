@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using R3;
 using SystemLatencyMonitor.Analysis.Aggregators;
 using SystemLatencyMonitor.Domain;
@@ -22,6 +23,7 @@ internal sealed class LiveLatencySessionRuntime : ILatencySessionRuntime
 
     private ActiveRun? _activeRun;
     private bool _disposed;
+    private Task? _disposeTask;
 
     public LiveLatencySessionRuntime(
         IKernelEtwSessionController etwSession,
@@ -80,15 +82,21 @@ internal sealed class LiveLatencySessionRuntime : ILatencySessionRuntime
                 return false;
             }
 
-            var runCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            var memoryLease = _memoryPolicy.TryEnter();
+            using var startupCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var runCts = new CancellationTokenSource();
             var runToken = runCts.Token;
             Task? processSnapshotTask = null;
+            IDisposable? memoryLease = null;
 
             try
             {
                 processSnapshotTask = _processSnapshotCollector.RunAsync(runToken);
-                await _etwSession.StartAsync(runToken).ConfigureAwait(false);
+                using var startupRegistration = runToken.Register(
+                    static state => ((CancellationTokenSource)state!).Cancel(),
+                    startupCts
+                );
+                await _etwSession.StartAsync(startupCts.Token).ConfigureAwait(false);
+                memoryLease = _memoryPolicy.TryEnter();
                 _activeRun = new ActiveRun(runCts, processSnapshotTask, memoryLease);
             }
             catch
@@ -99,7 +107,7 @@ internal sealed class LiveLatencySessionRuntime : ILatencySessionRuntime
                     await AwaitCanceledBackgroundTaskAsync(processSnapshotTask).ConfigureAwait(false);
                 }
 
-                memoryLease.Dispose();
+                memoryLease?.Dispose();
                 runCts.Dispose();
                 throw;
             }
@@ -154,7 +162,25 @@ internal sealed class LiveLatencySessionRuntime : ILatencySessionRuntime
         catch (OperationCanceledException) { }
     }
 
-    public async ValueTask DisposeAsync()
+    private static void AddDisposeException(ref List<Exception>? exceptions, Exception ex)
+    {
+        (exceptions ??= []).Add(ex);
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        var disposeTask = Volatile.Read(ref _disposeTask);
+        if (disposeTask is not null)
+        {
+            return new ValueTask(disposeTask);
+        }
+
+        var newDisposeTask = DisposeCoreAsync();
+        var existingDisposeTask = Interlocked.CompareExchange(ref _disposeTask, newDisposeTask, null);
+        return new ValueTask(existingDisposeTask ?? newDisposeTask);
+    }
+
+    private async Task DisposeCoreAsync()
     {
         await _lifecycleGate.WaitAsync().ConfigureAwait(false);
         try
@@ -171,15 +197,100 @@ internal sealed class LiveLatencySessionRuntime : ILatencySessionRuntime
             _lifecycleGate.Release();
         }
 
-        await StopAsync().ConfigureAwait(false);
-        _interruptEventAggregator.Dispose();
-        await _isrAggregator.DisposeAsync().ConfigureAwait(false);
-        await _dpcAggregator.DisposeAsync().ConfigureAwait(false);
-        await _hardFaultAggregator.DisposeAsync().ConfigureAwait(false);
-        await _softFaultAggregator.DisposeAsync().ConfigureAwait(false);
-        _latencySampler.Dispose();
-        await _processSnapshotCollector.DisposeAsync().ConfigureAwait(false);
-        await _etwSession.DisposeAsync().ConfigureAwait(false);
+        try
+        {
+            await StopAsync().ConfigureAwait(false);
+
+            List<Exception>? exceptions = null;
+
+            try
+            {
+                _interruptEventAggregator.Dispose();
+            }
+            catch (Exception ex)
+            {
+                AddDisposeException(ref exceptions, ex);
+            }
+
+            try
+            {
+                await _isrAggregator.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                AddDisposeException(ref exceptions, ex);
+            }
+
+            try
+            {
+                await _dpcAggregator.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                AddDisposeException(ref exceptions, ex);
+            }
+
+            try
+            {
+                await _hardFaultAggregator.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                AddDisposeException(ref exceptions, ex);
+            }
+
+            try
+            {
+                await _softFaultAggregator.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                AddDisposeException(ref exceptions, ex);
+            }
+
+            try
+            {
+                _latencySampler.Dispose();
+            }
+            catch (Exception ex)
+            {
+                AddDisposeException(ref exceptions, ex);
+            }
+
+            try
+            {
+                await _processSnapshotCollector.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                AddDisposeException(ref exceptions, ex);
+            }
+
+            try
+            {
+                await _etwSession.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                AddDisposeException(ref exceptions, ex);
+            }
+
+            if (exceptions is null)
+            {
+                return;
+            }
+
+            if (exceptions.Count == 1)
+            {
+                ExceptionDispatchInfo.Capture(exceptions[0]).Throw();
+            }
+
+            throw new AggregateException(exceptions);
+        }
+        finally
+        {
+            _lifecycleGate.Dispose();
+        }
     }
 
     private sealed class ActiveRun(

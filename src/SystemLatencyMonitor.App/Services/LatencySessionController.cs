@@ -53,7 +53,6 @@ internal sealed class LatencySessionController : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         _logger.ZLogInformation($"Disposing latency session service.");
-        _diagnosisMonitor.Dispose();
         await _runtime.DisposeAsync().ConfigureAwait(false);
         _logger.ZLogInformation($"Latency session service disposed.");
     }

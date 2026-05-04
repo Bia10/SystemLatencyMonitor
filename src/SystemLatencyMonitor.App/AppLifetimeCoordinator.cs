@@ -15,6 +15,7 @@ internal sealed class AppLifetimeCoordinator
     private readonly TimeSpan _closeTimeout;
 
     private int _closeReleaseRequested;
+    private int _shutdownRequested;
     private int _shutdownStarted;
     private int _startupCompleted;
 
@@ -44,6 +45,12 @@ internal sealed class AppLifetimeCoordinator
         }
         catch (Exception ex)
         {
+            if (Volatile.Read(ref _shutdownRequested) != 0)
+            {
+                _logger.ZLogInformation(ex, $"Latency session startup faulted after shutdown was already requested.");
+                return;
+            }
+
             _logger.ZLogCritical(ex, $"Latency session failed during UI startup.");
             _showFatalError("SystemLatencyMonitor failed to start.", ex);
             _postToUi(() => requestShutdown(1));
@@ -52,7 +59,14 @@ internal sealed class AppLifetimeCoordinator
 
     public async Task HandleDesktopExitAsync()
     {
-        if (Interlocked.Exchange(ref _shutdownStarted, 1) != 0 || Volatile.Read(ref _startupCompleted) == 0)
+        Interlocked.Exchange(ref _shutdownRequested, 1);
+
+        if (Volatile.Read(ref _startupCompleted) == 0)
+        {
+            return;
+        }
+
+        if (Interlocked.CompareExchange(ref _shutdownStarted, 1, 0) != 0)
         {
             return;
         }
@@ -69,6 +83,8 @@ internal sealed class AppLifetimeCoordinator
 
     public WindowClosingDecision BeginMainWindowClosing()
     {
+        Interlocked.Exchange(ref _shutdownRequested, 1);
+
         if (Volatile.Read(ref _closeReleaseRequested) != 0)
         {
             return WindowClosingDecision.AllowClose;
