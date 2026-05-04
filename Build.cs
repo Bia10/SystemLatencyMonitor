@@ -73,8 +73,20 @@ switch (command)
 
 void Publish(string[] arguments, bool enableNativeAot)
 {
-    var rid = arguments.ElementAtOrDefault(0) ?? "win-x64";
-    var publishConfig = arguments.ElementAtOrDefault(1) ?? "Release";
+    var nextArgumentIndex = 0;
+    var rid =
+        arguments.ElementAtOrDefault(nextArgumentIndex) is { } ridArg && !ridArg.StartsWith('-')
+            ? arguments[nextArgumentIndex++]
+            : "win-x64";
+    var publishConfig =
+        arguments.ElementAtOrDefault(nextArgumentIndex) is { } configArg && !configArg.StartsWith('-')
+            ? arguments[nextArgumentIndex++]
+            : "Release";
+    var extraPublishArgs = arguments.Skip(nextArgumentIndex).ToArray();
+    var hasExplicitOutput = extraPublishArgs.Any(static arg =>
+        string.Equals(arg, "-o", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(arg, "--output", StringComparison.OrdinalIgnoreCase)
+    );
     List<string> publishArgs =
     [
         "publish",
@@ -83,11 +95,15 @@ void Publish(string[] arguments, bool enableNativeAot)
         publishConfig,
         "-r",
         rid,
-        "-o",
-        Path.Combine("publish", rid),
     ];
+    if (!hasExplicitOutput)
+    {
+        publishArgs.Add("-o");
+        publishArgs.Add(Path.Combine("publish", rid));
+    }
     if (enableNativeAot)
         publishArgs.Add("-p:EnableNativeAot=true");
+    publishArgs.AddRange(extraPublishArgs);
     Run("dotnet", publishArgs, repoRoot);
 }
 
@@ -112,15 +128,16 @@ void Format(string[] arguments)
 void Help()
 {
     Console.WriteLine(
-        @"Usage: dotnet run --file Build.cs -- <command> [args]
+        @"Usage: dotnet run Build.cs <command> [args]
+       dotnet run Build.cs -- <command> [args]   (use -- when forwarding option-style args)
 
 Commands:
     build [config]            Build the solution (default: Debug)
     test [args]               Run solution tests with forwarded dotnet test args
     run [config] [-- args]    Run the desktop app (default: Debug)
     project <csproj> [args]   Run any project by path or project file name
-    publish [rid] [config]    Publish the app (default: win-x64 Release)
-    publishaot [rid] [config] Publish the app with Native AOT enabled
+    publish [rid] [config] [args]    Publish the app with forwarded dotnet publish args
+    publishaot [rid] [config] [args] Publish the app with Native AOT enabled
     bench [args]              Run BenchmarkDotNet benchmarks
     format [check]            Run CSharpier plus dotnet format style/analyzers
     clean                     Delete artifacts and publish output, then clean the solution
