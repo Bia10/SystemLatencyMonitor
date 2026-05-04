@@ -1,0 +1,21 @@
+repos:
+  - repo: local
+    hooks:
+      - id: csharpier-check
+        name: csharpier check
+        entry: dotnet tool run csharpier -- check .
+        language: system
+        pass_filenames: false
+        files: \.(cs|csproj|props|targets)$
+
+      - id: dotnet-format-style
+        name: dotnet format style
+        entry: dotnet format style SystemLatencyMonitor.slnx --no-restore --verify-no-changes
+        language: system
+        pass_filenames: false
+
+      - id: dotnet-format-analyzers
+        name: dotnet format analyzers
+        entry: dotnet format analyzers SystemLatencyMonitor.slnx --no-restore --verify-no-changes
+        language: system
+        pass_filenames: false
