@@ -51,6 +51,7 @@ The latency chart is also an ISR-derived latency proxy, not a full end-to-end me
 
 ```shell
 dotnet tool restore
+pre-commit install   # optional
 ```
 
 ### Build
@@ -104,12 +105,35 @@ Common automation is available through file-based apps at the repository root.
 dotnet run --file Build.cs -- help
 ```
 
+Common commands:
+
+```shell
+dotnet run --file Build.cs -- build Release
+dotnet run --file Build.cs -- test -c Release
+dotnet run --file Build.cs -- bench --filter '*'
+dotnet run --file Build.cs -- publish win-x64 Release
+```
+
 Formatting checks:
 
 ```shell
 dotnet run --file Build.cs -- format
 dotnet run --file Build.cs -- format check
 ```
+
+Recommended validation before opening a pull request:
+
+```shell
+dotnet build SystemLatencyMonitor.slnx -c Release
+dotnet run --file Build.cs -- test -c Release
+dotnet run --file Build.cs -- format check
+```
+
+## Release Process
+
+Continuous integration runs from [CI](https://github.com/Bia10/SystemLatencyMonitor/actions/workflows/ci.yml) on pushes, pull requests, and manual dispatch. Tagged or manually triggered releases run through [Release](https://github.com/Bia10/SystemLatencyMonitor/actions/workflows/release.yml), which validates the repository, publishes the `win-x64` desktop build, and attaches release archives on GitHub Releases.
+
+For a manual release, run the `Release` workflow with a semantic version such as `1.0.0`. The workflow creates the matching `v1.0.0` tag, uploads the source archive, and uploads the published `win-x64` package.
 
 ## License
 
