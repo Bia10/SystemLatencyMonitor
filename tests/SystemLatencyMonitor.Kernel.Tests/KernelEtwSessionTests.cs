@@ -1,10 +1,10 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
+using Microsoft.Extensions.Logging.Abstractions;
 using SystemLatencyMonitor.Contracts;
 using SystemLatencyMonitor.Kernel.Etw;
 using SystemLatencyMonitor.Kernel.PageFaults;
-using System.Reflection;
 
 namespace SystemLatencyMonitor.Kernel.Tests;
 
