@@ -8,18 +8,18 @@ public partial class DriverTableView : UserControl
 {
     private static readonly AdaptiveDetailLayoutOptions DpcLayout = new(
         MinTableViewportWidth: 1120D,
-        MinDetailWidth: 400D,
-        MaxDetailWidth: 820D,
-        PreferredDetailRatio: 0.40D,
+        MinDetailWidth: 380D,
+        MaxDetailWidth: 760D,
+        PreferredDetailRatio: 0.37D,
         ColumnSpacing: 10D,
         StackedRowSpacing: 8D
     );
 
     private static readonly AdaptiveDetailLayoutOptions IsrLayout = new(
         MinTableViewportWidth: 1120D,
-        MinDetailWidth: 400D,
-        MaxDetailWidth: 820D,
-        PreferredDetailRatio: 0.40D,
+        MinDetailWidth: 380D,
+        MaxDetailWidth: 760D,
+        PreferredDetailRatio: 0.37D,
         ColumnSpacing: 10D,
         StackedRowSpacing: 8D
     );

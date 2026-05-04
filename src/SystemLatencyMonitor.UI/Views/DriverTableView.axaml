@@ -104,6 +104,7 @@
                                            TextWrapping="Wrap"
                                            Text="{Binding SelectedDpcHeadline}" />
                                 <TextBlock Foreground="#9FB0C0"
+                                           FontSize="12"
                                            TextWrapping="Wrap"
                                            Text="{Binding SelectedDpcDetails}" />
                                 <ItemsControl ItemsSource="{Binding SelectedDpcBuckets}">
@@ -111,8 +112,11 @@
                                         <DataTemplate x:DataType="vm:InterruptBucketDistributionViewModel">
                                             <StackPanel Margin="0,0,0,8" Spacing="4">
                                                 <Grid ColumnDefinitions="*,Auto">
-                                                    <TextBlock Foreground="#C8D3DE" Text="{Binding Label}" />
+                                                    <TextBlock FontSize="12"
+                                                               Foreground="#C8D3DE"
+                                                               Text="{Binding Label}" />
                                                     <TextBlock Grid.Column="1"
+                                                               FontSize="12"
                                                                Foreground="#9FB0C0"
                                                                Text="{Binding CountText}" />
                                                 </Grid>
@@ -230,6 +234,7 @@
                                            TextWrapping="Wrap"
                                            Text="{Binding SelectedIsrHeadline}" />
                                 <TextBlock Foreground="#9FB0C0"
+                                           FontSize="12"
                                            TextWrapping="Wrap"
                                            Text="{Binding SelectedIsrDetails}" />
                                 <ItemsControl ItemsSource="{Binding SelectedIsrBuckets}">
@@ -237,8 +242,11 @@
                                         <DataTemplate x:DataType="vm:InterruptBucketDistributionViewModel">
                                             <StackPanel Margin="0,0,0,8" Spacing="4">
                                                 <Grid ColumnDefinitions="*,Auto">
-                                                    <TextBlock Foreground="#C8D3DE" Text="{Binding Label}" />
+                                                    <TextBlock FontSize="12"
+                                                               Foreground="#C8D3DE"
+                                                               Text="{Binding Label}" />
                                                     <TextBlock Grid.Column="1"
+                                                               FontSize="12"
                                                                Foreground="#9FB0C0"
                                                                Text="{Binding CountText}" />
                                                 </Grid>
