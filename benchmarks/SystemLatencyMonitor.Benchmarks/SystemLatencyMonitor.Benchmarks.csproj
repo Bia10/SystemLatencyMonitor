@@ -1,20 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
-    <IsPackable>false</IsPackable>
-    <PublishAot>false</PublishAot>
-    <PublishTrimmed>false</PublishTrimmed>
     <RootNamespace>SystemLatencyMonitor.Benchmarks</RootNamespace>
-    <SelfContained>false</SelfContained>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\SystemLatencyMonitor.Analysis\SystemLatencyMonitor.Analysis.csproj" />
     <ProjectReference Include="..\..\src\SystemLatencyMonitor.Domain\SystemLatencyMonitor.Domain.csproj" />
     <ProjectReference Include="..\..\src\SystemLatencyMonitor.UI\SystemLatencyMonitor.UI.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="BenchmarkDotNet" />
   </ItemGroup>
 </Project>
