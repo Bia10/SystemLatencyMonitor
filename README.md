@@ -2,7 +2,7 @@
 
 ![.NET](https://img.shields.io/badge/.NET-10-5C2D91?logo=.NET&labelColor=gray)
 ![C#](https://img.shields.io/badge/C%23-14-239120?labelColor=gray)
-[![Build Status](https://github.com/Bia10/SystemLatencyMonitor/actions/workflows/dotnet.yml/badge.svg?branch=main)](https://github.com/Bia10/SystemLatencyMonitor/actions/workflows/dotnet.yml)
+[![Build Status](https://github.com/Bia10/SystemLatencyMonitor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Bia10/SystemLatencyMonitor/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/Bia10/SystemLatencyMonitor)](https://github.com/Bia10/SystemLatencyMonitor/blob/main/LICENSE)
 
 SystemLatencyMonitor is a Windows desktop ETW monitor for DPC, ISR, CPU interrupt, driver, and hard-fault latency analysis. It captures kernel telemetry, aggregates it in-process, and presents live diagnostics through an Avalonia UI.
@@ -63,6 +63,15 @@ Optional Native AOT publish:
 ```shell
 dotnet run --file Build.cs -- publishAOT win-x64 Release
 ```
+
+## Releases
+
+GitHub releases are published through the manual Release workflow.
+
+1. Open Actions and select Release.
+2. Choose Run workflow.
+3. Enter a version without the `v` prefix, for example `1.0.0`.
+4. The workflow creates `v1.0.0`, publishes the `win-x64` build, and uploads the zip to the GitHub release.
 
 ## Solution Structure
 

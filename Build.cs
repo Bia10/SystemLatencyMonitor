@@ -29,7 +29,7 @@ int Build(string[] arguments)
 
 int Test(string[] arguments)
 {
-    Run("dotnet", ["run", "--file", "test.cs", "--", .. arguments], repoRoot);
+    Run("dotnet", ["test", "--solution", "SystemLatencyMonitor.slnx", .. arguments], repoRoot);
     return 0;
 }
 
@@ -59,14 +59,12 @@ int RunProject(string[] arguments)
 
 int Publish(string[] arguments)
 {
-    Run("dotnet", ["run", "--file", "publish-aot.cs", "--", .. arguments], repoRoot);
-    return 0;
+    return PublishCore(arguments, enableNativeAot: false);
 }
 
 int PublishAot(string[] arguments)
 {
-    Run("dotnet", ["run", "--file", "publish-aot.cs", "--", "--aot", .. arguments], repoRoot);
-    return 0;
+    return PublishCore(arguments, enableNativeAot: true);
 }
 
 int Bench(string[] arguments)
@@ -123,11 +121,11 @@ int Help()
 
 Commands:
     build [config]          Build the solution (default: Debug)
-    test [args]             Run the test helper script with forwarded args
+    test [args]             Run solution tests with forwarded dotnet test args
     run [config] [-- args]  Run the desktop app (default: Debug)
     project <csproj> [args] Run any project by path or project file name
-    publish [args]          Publish the app
-    publishAOT [args]       Publish the app with Native AOT enabled
+    publish [rid] [config]  Publish the app (default: win-x64 Release)
+    publishAOT [rid] [config] Publish the app with Native AOT enabled
     bench [args]            Run BenchmarkDotNet benchmarks
     format [check]          Run CSharpier plus dotnet format style/analyzers
     clean                   Delete artifacts and publish output, then clean the solution
@@ -215,6 +213,110 @@ static IEnumerable<string> NormalizeRunArguments(string[] arguments)
     }
 
     return ["-c", arguments[0], .. arguments.Skip(1)];
+}
+
+int PublishCore(string[] arguments, bool enableNativeAot)
+{
+    const string defaultRuntimeIdentifier = "win-x64";
+    const string defaultConfiguration = "Release";
+
+    var runtimeIdentifier = defaultRuntimeIdentifier;
+    var configuration = defaultConfiguration;
+    var hasRuntimeOption = false;
+    var hasConfigurationOption = false;
+    var hasOutputOption = false;
+    var positional = new List<string>();
+    var forwardedArguments = new List<string>();
+
+    for (var index = 0; index < arguments.Length; index++)
+    {
+        var argument = arguments[index];
+
+        if ((argument == "-r" || argument == "--runtime") && index + 1 < arguments.Length)
+        {
+            runtimeIdentifier = arguments[index + 1];
+            hasRuntimeOption = true;
+            forwardedArguments.Add(argument);
+            forwardedArguments.Add(arguments[index + 1]);
+            index++;
+            continue;
+        }
+
+        if ((argument == "-c" || argument == "--configuration") && index + 1 < arguments.Length)
+        {
+            configuration = arguments[index + 1];
+            hasConfigurationOption = true;
+            forwardedArguments.Add(argument);
+            forwardedArguments.Add(arguments[index + 1]);
+            index++;
+            continue;
+        }
+
+        if ((argument == "-o" || argument == "--output") && index + 1 < arguments.Length)
+        {
+            hasOutputOption = true;
+            forwardedArguments.Add(argument);
+            forwardedArguments.Add(arguments[index + 1]);
+            index++;
+            continue;
+        }
+
+        if (argument.StartsWith('-'))
+        {
+            forwardedArguments.Add(argument);
+            continue;
+        }
+
+        positional.Add(argument);
+    }
+
+    if (positional.Count > 2)
+    {
+        throw new InvalidOperationException("publish accepts at most [rid] [config] as positional arguments.");
+    }
+
+    if (!hasRuntimeOption && positional.Count > 0)
+    {
+        runtimeIdentifier = positional[0];
+    }
+
+    if (!hasConfigurationOption && positional.Count > 1)
+    {
+        configuration = positional[1];
+    }
+
+    var publishArgs = new List<string>
+    {
+        "publish",
+        Path.Combine("src", "SystemLatencyMonitor.App", "SystemLatencyMonitor.App.csproj"),
+    };
+
+    if (!hasConfigurationOption)
+    {
+        publishArgs.Add("-c");
+        publishArgs.Add(configuration);
+    }
+
+    if (!hasRuntimeOption)
+    {
+        publishArgs.Add("-r");
+        publishArgs.Add(runtimeIdentifier);
+    }
+
+    if (!hasOutputOption)
+    {
+        publishArgs.Add("-o");
+        publishArgs.Add(Path.Combine("publish", runtimeIdentifier));
+    }
+
+    if (enableNativeAot)
+    {
+        publishArgs.Add("-p:EnableNativeAot=true");
+    }
+
+    publishArgs.AddRange(forwardedArguments);
+    Run("dotnet", publishArgs, repoRoot);
+    return 0;
 }
 
 static string[] BuildFormatArgs(string command, string projectPath, bool verify)

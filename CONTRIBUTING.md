@@ -11,7 +11,7 @@ Thank you for contributing.
 
 ```shell
 dotnet build SystemLatencyMonitor.slnx -c Release
-dotnet run --file test.cs -- -c Release
+dotnet run --file Build.cs -- test -c Release
 dotnet run --file Build.cs -- format check
 ```
 

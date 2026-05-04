@@ -1,0 +1,172 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+
+name: Release
+
+permissions: read-all
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version without the 'v' prefix (for example 1.0.0)"
+        required: true
+
+env:
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
+  DOTNET_NOLOGO: true
+
+jobs:
+  build-and-test:
+    name: Build and Test
+    runs-on: windows-latest
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@f808768d1510423e83855289c910610ca9b43176
+        with:
+          egress-policy: audit
+
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7
+        with:
+          global-json-file: global.json
+
+      - name: Restore dependencies
+        run: dotnet restore SystemLatencyMonitor.slnx
+
+      - name: Build solution
+        shell: pwsh
+        run: |
+          $version = "${{ github.event.inputs.version }}"
+          if ($version) {
+            dotnet build SystemLatencyMonitor.slnx -c Release --no-restore -p:Version=$version
+          }
+          else {
+            dotnet build SystemLatencyMonitor.slnx -c Release --no-restore
+          }
+
+      - name: Run tests
+        run: dotnet run --file Build.cs -- test -c Release --no-build
+
+  release:
+    name: Create Release
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    outputs:
+      tag_name: ${{ steps.resolve.outputs.tag_name }}
+      version: ${{ steps.resolve.outputs.version }}
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@f808768d1510423e83855289c910610ca9b43176
+        with:
+          egress-policy: audit
+
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version and tag name
+        id: resolve
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ github.event.inputs.version }}"
+          else
+            TAG_REF="${GITHUB_REF#refs/tags/}"
+            VERSION="${TAG_REF#v}"
+          fi
+
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid version: $VERSION" >&2
+            exit 1
+          fi
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag_name=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Create tag via GitHub API
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api repos/${{ github.repository }}/git/refs \
+            -f ref="refs/tags/${{ steps.resolve.outputs.tag_name }}" \
+            -f sha="${{ github.sha }}"
+
+      - name: Create source archive
+        uses: thedoctor0/zip-release@b57d897cb5d60cb78b51a507f63fa184cfe35554
+        with:
+          type: zip
+          filename: SystemLatencyMonitor-${{ steps.resolve.outputs.version }}-source.zip
+          path: ${{ github.workspace }}
+          exclusions: '*.git* .github/* publish/* benchmarks/* **/bin/* **/obj/*'
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@b4309332981a82ec1c5618f44dd2e27cc8bfbfda
+        with:
+          tag_name: ${{ steps.resolve.outputs.tag_name }}
+          name: ${{ steps.resolve.outputs.tag_name }}
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          files: SystemLatencyMonitor-${{ steps.resolve.outputs.version }}-source.zip
+
+  publish:
+    name: Publish win-x64
+    needs: release
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@f808768d1510423e83855289c910610ca9b43176
+        with:
+          egress-policy: audit
+
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7
+        with:
+          global-json-file: global.json
+
+      - name: Restore dependencies
+        run: dotnet restore src/SystemLatencyMonitor.App/SystemLatencyMonitor.App.csproj --runtime win-x64
+
+      - name: Publish application
+        run: >
+          dotnet run --file Build.cs -- publish
+          win-x64
+          Release
+          --no-restore
+          --output ${{ github.workspace }}/publish_output
+          -p:Version=${{ needs.release.outputs.version }}
+
+      - name: Archive published output
+        uses: thedoctor0/zip-release@b57d897cb5d60cb78b51a507f63fa184cfe35554
+        with:
+          type: zip
+          filename: SystemLatencyMonitor-${{ needs.release.outputs.version }}-win-x64.zip
+          path: ${{ github.workspace }}/publish_output
+
+      - name: Upload published asset to release
+        uses: softprops/action-gh-release@b4309332981a82ec1c5618f44dd2e27cc8bfbfda
+        with:
+          tag_name: ${{ needs.release.outputs.tag_name }}
+          files: SystemLatencyMonitor-${{ needs.release.outputs.version }}-win-x64.zip
