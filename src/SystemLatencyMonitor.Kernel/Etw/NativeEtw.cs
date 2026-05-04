@@ -65,8 +65,11 @@ internal static class KernelKeywords
 {
     internal const ulong Interrupt = 0x0000_0040;
     internal const ulong Dpc = 0x0000_0020;
+    internal const ulong DiskIO = 0x0000_0100;
+    internal const ulong DiskFileIO = 0x0000_0200;
     internal const ulong MemoryPageFaults = 0x0000_1000;
     internal const ulong MemoryHardFaults = 0x0000_2000;
+    internal const ulong FileIO = 0x0200_0000;
     internal const ulong FileIOInit = 0x0400_0000;
 }
 

@@ -153,6 +153,7 @@ internal static class KernelEtwEventDecoder
             timestampFrequency,
             resolveProcessIdFromThread,
             static _ => null,
+            static (_, _) => null,
             out hardFaultEvent
         );
 
@@ -166,6 +167,7 @@ internal static class KernelEtwEventDecoder
         long timestampFrequency,
         Func<uint, uint> resolveProcessIdFromThread,
         Func<ulong, string?> resolveFileNameFromFileObject,
+        Func<uint, ulong, string?> resolveFileNameFromProcessAddress,
         out RawHardFaultEvent hardFaultEvent
     )
     {
@@ -195,6 +197,13 @@ internal static class KernelEtwEventDecoder
 
         var effectiveThreadId = faultingThreadId is 0U or uint.MaxValue ? threadId : faultingThreadId;
         var resolvedProcessId = ResolveHardFaultProcessId(processId, effectiveThreadId, resolveProcessIdFromThread);
+        var resolvedFileName = ResolveHardFaultFileName(
+            fileObjectKey,
+            resolvedProcessId,
+            virtualAddress,
+            resolveFileNameFromFileObject,
+            resolveFileNameFromProcessAddress
+        );
 
         hardFaultEvent = new RawHardFaultEvent(
             resolvedProcessId,
@@ -205,7 +214,7 @@ internal static class KernelEtwEventDecoder
             fileObjectKey,
             byteCount,
             timestampQpc,
-            ResolveHardFaultFileName(fileObjectKey, resolveFileNameFromFileObject)
+            resolvedFileName
         );
         return true;
     }
@@ -375,16 +384,28 @@ internal static class KernelEtwEventDecoder
 
     private static string? ResolveHardFaultFileName(
         ulong fileObjectKey,
-        Func<ulong, string?> resolveFileNameFromFileObject
+        uint processId,
+        ulong virtualAddress,
+        Func<ulong, string?> resolveFileNameFromFileObject,
+        Func<uint, ulong, string?> resolveFileNameFromProcessAddress
     )
     {
-        if (fileObjectKey is 0UL or ulong.MaxValue)
+        if (fileObjectKey is not 0UL and not ulong.MaxValue)
+        {
+            var fileName = resolveFileNameFromFileObject(fileObjectKey);
+            if (!string.IsNullOrWhiteSpace(fileName))
+            {
+                return fileName;
+            }
+        }
+
+        if (processId is 0U or uint.MaxValue || virtualAddress == 0UL)
         {
             return null;
         }
 
-        var fileName = resolveFileNameFromFileObject(fileObjectKey);
-        return string.IsNullOrWhiteSpace(fileName) ? null : fileName;
+        var mappedFileName = resolveFileNameFromProcessAddress(processId, virtualAddress);
+        return string.IsNullOrWhiteSpace(mappedFileName) ? null : mappedFileName;
     }
 
     private static uint ResolveHardFaultProcessId(

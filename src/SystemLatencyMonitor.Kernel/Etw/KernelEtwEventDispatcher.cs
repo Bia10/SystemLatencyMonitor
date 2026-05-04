@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
 using R3;
 using SystemLatencyMonitor.Contracts;
+using SystemLatencyMonitor.Kernel.PageFaults;
 using ZLogger;
 
 namespace SystemLatencyMonitor.Kernel.Etw;
@@ -14,6 +15,7 @@ internal sealed class KernelEtwEventDispatcher
     private readonly FileObjectNameRegistry _fileObjectNames = new();
     private readonly ILogger _logger;
     private readonly Func<uint, uint> _resolveProcessIdFromThread;
+    private readonly Func<uint, ulong, string?> _resolveMappedFilePath;
     private readonly Func<long> _getTraceTimestampFrequency;
     private int _loggedFirstDpc;
     private int _loggedFirstIsr;
@@ -24,12 +26,14 @@ internal sealed class KernelEtwEventDispatcher
         KernelEtwEventSource eventSource,
         ILogger logger,
         Func<uint, uint> resolveProcessIdFromThread,
+        Func<uint, ulong, string?> resolveMappedFilePath,
         Func<long> getTraceTimestampFrequency
     )
     {
         _eventSource = eventSource;
         _logger = logger;
         _resolveProcessIdFromThread = resolveProcessIdFromThread;
+        _resolveMappedFilePath = resolveMappedFilePath;
         _getTraceTimestampFrequency = getTraceTimestampFrequency;
     }
 
@@ -97,6 +101,7 @@ internal sealed class KernelEtwEventDispatcher
                 traceTimestampFrequency,
                 _resolveProcessIdFromThread,
                 _fileObjectNames.Resolve,
+                _resolveMappedFilePath,
                 out var hardFaultEvent
             )
         )

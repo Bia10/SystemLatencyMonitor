@@ -59,10 +59,12 @@ public sealed class KernelEtwSession : IKernelEtwSessionController
         {
             var eventSource = new KernelEtwEventSource();
             var threadToProcessResolver = new ThreadToProcessResolver(threadProcessRegistry);
+            var mappedFilePathResolver = new MappedFilePathResolver();
             _eventDispatcher = new KernelEtwEventDispatcher(
                 eventSource,
                 _logger,
                 threadToProcessResolver.ResolveProcessId,
+                mappedFilePathResolver.Resolve,
                 () => _traceTimestampFrequency
             );
         }
@@ -220,8 +222,11 @@ public sealed class KernelEtwSession : IKernelEtwSessionController
         properties.EnableFlags = (uint)(
             KernelKeywords.Dpc
             | KernelKeywords.Interrupt
+            | KernelKeywords.DiskIO
+            | KernelKeywords.DiskFileIO
             | KernelKeywords.MemoryPageFaults
             | KernelKeywords.MemoryHardFaults
+            | KernelKeywords.FileIO
             | KernelKeywords.FileIOInit
         );
         properties.LoggerNameOffset = (uint)sizeof(EventTraceProperties);
