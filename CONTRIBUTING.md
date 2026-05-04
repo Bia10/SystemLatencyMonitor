@@ -8,13 +8,13 @@ Thank you for contributing.
 2. Use Conventional Commits for commit messages, for example `fix(kernel): handle trace shutdown race`.
 3. Run `dotnet tool restore` after cloning to install local tools.
 4. Optional: install the pre-commit hooks with `pre-commit install` to run the repository format checks before each commit.
-5. Run `dotnet run --file Build.cs -- format` before committing.
+5. Run `dotnet run Build.cs format` before committing.
 6. Verify the repository passes:
 
 ```shell
 dotnet build SystemLatencyMonitor.slnx -c Release
-dotnet run --file Build.cs -- test -c Release
-dotnet run --file Build.cs -- format check
+dotnet run Build.cs -- test -c Release
+dotnet run Build.cs format check
 ```
 
 7. Push the branch and open a draft pull request against `main`.

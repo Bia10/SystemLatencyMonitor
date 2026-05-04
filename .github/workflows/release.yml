@@ -40,7 +40,7 @@ jobs:
         run: dotnet tool restore
 
       - name: Format check
-        run: dotnet run --file Build.cs -- format check
+        run: dotnet run Build.cs format check
 
   build-and-test:
     name: Build and Test
@@ -78,7 +78,7 @@ jobs:
           }
 
       - name: Run tests
-        run: dotnet run --file Build.cs -- test -c Release --no-build
+        run: dotnet run Build.cs -- test -c Release --no-build
 
   release:
     name: Create Release
@@ -176,7 +176,7 @@ jobs:
 
       - name: Publish application
         run: >
-          dotnet run --file Build.cs -- publish
+          dotnet run Build.cs -- publish
           win-x64
           Release
           --no-restore

@@ -38,7 +38,7 @@ jobs:
         run: dotnet tool restore
 
       - name: Format check
-        run: dotnet run --file Build.cs -- format check
+        run: dotnet run Build.cs format check
 
   build-and-test:
     name: Build and Test (${{ matrix.configuration }})
@@ -69,4 +69,4 @@ jobs:
         run: dotnet build SystemLatencyMonitor.slnx -c ${{ matrix.configuration }} --no-restore
 
       - name: Run tests
-        run: dotnet run --file Build.cs -- test -c ${{ matrix.configuration }} --no-build
+        run: dotnet run Build.cs -- test -c ${{ matrix.configuration }} --no-build

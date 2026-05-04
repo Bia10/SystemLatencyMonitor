@@ -57,31 +57,37 @@ pre-commit install   # optional
 ### Build
 
 ```shell
-dotnet run --file Build.cs -- build Release
+dotnet run Build.cs build Release
 ```
 
 ### Run
 
 ```shell
-dotnet run --file Build.cs -- project SystemLatencyMonitor.App.csproj -c Release
+dotnet run Build.cs run Release
 ```
 
 ### Test
 
 ```shell
-dotnet run --file Build.cs -- test -c Release
+dotnet run Build.cs -- test -c Release
 ```
 
 ### Publish
 
 ```shell
-dotnet run --file Build.cs -- publish win-x64 Release
+dotnet run Build.cs publish
 ```
 
 Optional Native AOT publish:
 
 ```shell
-dotnet run --file Build.cs -- publishAOT win-x64 Release
+dotnet run Build.cs publishaot
+```
+
+Extra `dotnet publish` switches can still be forwarded after the optional RID and configuration, for example:
+
+```shell
+dotnet run Build.cs -- publish win-x64 Release --no-restore --output .\publish_output
 ```
 
 ## Solution Structure
@@ -102,31 +108,34 @@ dotnet run --file Build.cs -- publishAOT win-x64 Release
 Common automation is available through file-based apps at the repository root.
 
 ```shell
-dotnet run --file Build.cs -- help
+dotnet run Build.cs help
 ```
+
+Use the outer `--` only when a later argument should be forwarded instead of being parsed by `dotnet run` itself.
 
 Common commands:
 
 ```shell
-dotnet run --file Build.cs -- build Release
-dotnet run --file Build.cs -- test -c Release
-dotnet run --file Build.cs -- bench --filter '*'
-dotnet run --file Build.cs -- publish win-x64 Release
+dotnet run Build.cs build Release
+dotnet run Build.cs run Release
+dotnet run Build.cs -- test -c Release
+dotnet run Build.cs -- bench --filter '*'
+dotnet run Build.cs publish
 ```
 
 Formatting checks:
 
 ```shell
-dotnet run --file Build.cs -- format
-dotnet run --file Build.cs -- format check
+dotnet run Build.cs format
+dotnet run Build.cs format check
 ```
 
 Recommended validation before opening a pull request:
 
 ```shell
 dotnet build SystemLatencyMonitor.slnx -c Release
-dotnet run --file Build.cs -- test -c Release
-dotnet run --file Build.cs -- format check
+dotnet run Build.cs -- test -c Release
+dotnet run Build.cs format check
 ```
 
 ## Release Process
