@@ -1,6 +1,10 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using System.Diagnostics;
+using System.IO;
 using SystemLatencyMonitor.Contracts;
 using SystemLatencyMonitor.Kernel.Etw;
+using SystemLatencyMonitor.Kernel.PageFaults;
+using System.Reflection;
 
 namespace SystemLatencyMonitor.Kernel.Tests;
 
@@ -10,6 +14,26 @@ namespace SystemLatencyMonitor.Kernel.Tests;
 public sealed class KernelEtwSessionTests
 {
     private const long TestQpcFrequency = 100_000L;
+
+    [Test]
+    public async Task InitializeStartProperties_EnablesFileNameResolutionFlagsForHardFaults()
+    {
+        var method = typeof(KernelEtwSession).GetMethod(
+            "InitializeStartProperties",
+            BindingFlags.NonPublic | BindingFlags.Static
+        );
+
+        await Assert.That(method).IsNotNull();
+
+        object[] args = [default(EventTraceProperties), (uint)4096];
+        method!.Invoke(null, args);
+
+        var properties = (EventTraceProperties)args[0];
+        await Assert.That((properties.EnableFlags & (uint)KernelKeywords.DiskIO) != 0).IsTrue();
+        await Assert.That((properties.EnableFlags & (uint)KernelKeywords.DiskFileIO) != 0).IsTrue();
+        await Assert.That((properties.EnableFlags & (uint)KernelKeywords.FileIO) != 0).IsTrue();
+        await Assert.That((properties.EnableFlags & (uint)KernelKeywords.FileIOInit) != 0).IsTrue();
+    }
 
     [Test]
     public async Task TryReadHardFaultPayload_ReadsExpectedFields()
@@ -408,6 +432,53 @@ public sealed class KernelEtwSessionTests
     }
 
     [Test]
+    public async Task TryCreateHardFaultEvent_UsesMappedFileResolverWhenFileObjectNameIsUnavailable()
+    {
+        Span<byte> payload = stackalloc byte[40];
+        WriteHardFaultPayload(
+            payload,
+            initialTimestampQpc: 2_000UL,
+            readOffset: 4096UL,
+            virtualAddress: 0x1234UL,
+            fileObjectKey: 0x5678UL,
+            faultingThreadId: 200U,
+            byteCount: 2048U
+        );
+
+        var matched = KernelEtwEventDecoder.TryCreateHardFaultEvent(
+            KernelProviderGuids.PageFault,
+            EtwOpcodes.HardFault,
+            100U,
+            uint.MaxValue,
+            payload,
+            2_150L,
+            TestQpcFrequency,
+            static _ => uint.MaxValue,
+            static _ => null,
+            static (pid, address) => pid == 100U && address == 0x1234UL ? @"C:\Windows\System32\kernel32.dll" : null,
+            out var hardFaultEvent
+        );
+
+        await Assert.That(matched).IsTrue();
+        await Assert.That(hardFaultEvent.FileName).IsEqualTo(@"C:\Windows\System32\kernel32.dll");
+    }
+
+    [Test]
+    public async Task MappedFilePathResolver_ResolvesCurrentProcessImageFromBaseAddress()
+    {
+        using var process = Process.GetCurrentProcess();
+        var module = process.MainModule;
+
+        await Assert.That(module).IsNotNull();
+
+        var resolver = new MappedFilePathResolver();
+        var resolved = resolver.Resolve((uint)process.Id, unchecked((ulong)module!.BaseAddress.ToInt64()));
+
+        await Assert.That(resolved).IsNotNull();
+        await Assert.That(Path.GetFullPath(resolved!)).IsEqualTo(Path.GetFullPath(module.FileName));
+    }
+
+    [Test]
     public async Task TryCreateSoftPageFaultEvent_MapsTransitionFaultToSoftFaultEvent()
     {
         Span<byte> payload = stackalloc byte[IntPtr.Size * 2];
@@ -508,12 +579,14 @@ public sealed class KernelEtwSessionTests
             new KernelEtwEventSource(),
             NullLogger.Instance,
             static _ => uint.MaxValue,
+            static (_, _) => null,
             static () => TestQpcFrequency
         );
         var secondDispatcher = new KernelEtwEventDispatcher(
             new KernelEtwEventSource(),
             NullLogger.Instance,
             static _ => uint.MaxValue,
+            static (_, _) => null,
             static () => TestQpcFrequency
         );
         using var firstContext = new KernelEtwCallbackContext(firstDispatcher);
